@@ -342,6 +342,13 @@ other MCP clients use, and pass it with `--mcp <file>` (or `STRATA_MCP`; the def
   Coder) a string argument as it is written, so a client can show a long file write while it runs. Other call formats
   send a call's arguments when the call is complete. This is the main engine; the Messages API and the separate
   forwards (Inkling 2, DeepSeek, GLM and the others) still send calls at the end.
+- Experimental compact-v1 mode is opt-in per `/v1/chat/completions` request with
+  `"x_strata_tool_protocol":"compact-v1"`. Continue sending the normal `tools` schemas: RustingStrata puts a short
+  directory in the prompt and returns validated calls in the usual OpenAI `tool_calls` response. The harness still
+  owns authorization and execution. This prototype supports non-streaming requests on the main-engine path only;
+  `/v1/messages`, streamed requests, constrained-grammar requests and separate `Runner::Own` backends are rejected. It
+  forces thinking off so the model emits one parseable envelope. Unsupported JSON Schema keywords fail closed. There is no repair model, retry,
+  intent classifier or benchmark claim in this phase. Omit the extension field to return to native tools immediately.
 - Each reply carries `usage` and llama-server's `timings` block (`prompt_n`, `prompt_ms`, `prompt_per_second`,
   `predicted_n`, `predicted_ms`, `predicted_per_second`, `cache_n`), in the body or in the last chunk of a stream, on
   every model, so llama-swap shows the prefill and decode speed.

@@ -546,6 +546,8 @@ pub struct ChatRequest {
     /// Whether to look for tool calls in the reply (`tool_choice` other than "none"). "required" and a named
     /// function are not enforced: the model may still answer in text.
     pub tool_calls: bool,
+    /// Opt-in compact-v1 tool directory and exact JSON call envelope.
+    pub compact_tool_protocol: bool,
     pub max_tokens: Option<usize>,
     pub stream: bool,
     pub include_usage: bool,
@@ -596,6 +598,11 @@ pub fn chat_request(body: &[u8]) -> anyhow::Result<ChatRequest> {
         Value::String(s) if ["auto", "required", "none"].contains(&s.as_str()) => s != "none",
         Value::Object(o) if o.get("type").and_then(Value::as_str) == Some("function") => true,
         _ => bail!("tool_choice must be \"auto\", \"required\", \"none\" or a function"),
+    };
+    let compact_tool_protocol = match &v["x_strata_tool_protocol"] {
+        Value::Null => false,
+        Value::String(s) if s == "compact-v1" => true,
+        _ => bail!("x_strata_tool_protocol must be \"compact-v1\" when set"),
     };
     // Optional fields: absent or null means the default, anything else must be valid.
     let int = |k: &str, min: u64| match &v[k] {
@@ -657,7 +664,7 @@ pub fn chat_request(body: &[u8]) -> anyhow::Result<ChatRequest> {
             x => Some(x.as_u64().context("chat_template_kwargs.thinking_budget must be an integer >= 0")? as usize),
         },
     };
-    Ok(ChatRequest { messages, tools, tool_calls, max_tokens, stream: v["stream"].as_bool().unwrap_or(false), include_usage, think, reasoning_effort, thinking_budget,
+    Ok(ChatRequest { messages, tools, tool_calls, compact_tool_protocol, max_tokens, stream: v["stream"].as_bool().unwrap_or(false), include_usage, think, reasoning_effort, thinking_budget,
         preserve_thinking: v["chat_template_kwargs"]["preserve_thinking"].as_bool(),
         temperature: num("temperature", |f| f >= 0.0, "a number >= 0")?, top_k: int("top_k", 0)?.map(|n| n as usize),
         top_p: num("top_p", |f| f > 0.0 && f <= 1.0, "a number in (0, 1]")?,

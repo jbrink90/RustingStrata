@@ -9,7 +9,7 @@ use rusting_strata::{say, term};
 use rusting_strata::model::{Model, State};
 use rusting_strata::{backend, gpu_model::GpuModel};
 use rusting_strata::{config::ModelConfig, gguf::Gguf, hf, ops, ops::Sampler, quant::GgmlType, serve, tokenizer::Tokenizer};
-use rusting_strata::chat::{Hold, Msg, Template, Think};
+use rusting_strata::chat::{CompactReply, Hold, Msg, Template, Think};
 use rusting_strata::vision::{self, VisionProjector};
 use serde_json::json;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -4630,6 +4630,9 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
         // The Anthropic Messages API (Claude Code) is translated to a chat request, and the reply back.
         ("POST", p @ ("/v1/chat/completions" | "/v1/messages")) => {
             let anth = p == "/v1/messages";
+            if anth && serde_json::from_slice::<serde_json::Value>(&body).is_ok_and(|v| !v["x_strata_tool_protocol"].is_null()) {
+                return send(&mut w, "400 Bad Request", json!({"error": {"message": "compact-v1 is available only on /v1/chat/completions", "type": "invalid_request_error"}}));
+            }
             let Some(l) = l else { return send(&mut w, "503 Service Unavailable", json!({"error": {"message": "no model loaded", "type": "server_error"}})) };
             if anth && anthropic_refused(&mut w, &l.r) { return Ok(()); }
             let _live = term::Live::start();
@@ -4639,7 +4642,16 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                 Ok(q) => q,
                 Err(err) => return send(&mut w, "400 Bad Request", json!({"error": {"message": format!("{err:#}"), "type": "invalid_request_error"}})),
             };
+            if req.compact_tool_protocol {
+                if anth || req.stream || !req.tool_calls || req.tools.is_empty() || req.grammar.is_some() || matches!(r, Runner::Own(_)) {
+                    return send(&mut w, "400 Bad Request", json!({"error": {"message": "compact-v1 currently requires a non-streaming /v1/chat/completions request, at least one tool, and a main-engine model", "type": "invalid_request_error"}}));
+                }
+                // A compact response is a machine-parsed envelope, so do not mix a free-form reasoning block into it.
+                req.think = Some(false);
+                req.messages.insert(0, Msg::new("system", &rusting_strata::chat::compact_tool_directory(&req.tools)));
+            }
             if e.force_sampling { req.drop_sampling(); }
+            let prompt_tools: &[rusting_strata::chat::Json] = if req.compact_tool_protocol { &[] } else { &req.tools };
             let key_name = if who.name.is_empty() { "open" } else { who.name.as_str() };
             // The `done:` line of a chat request, and its line in the usage log.
             let log = |last: &serve::Last, experts: &str| {
@@ -4690,12 +4702,12 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             // Room is checked on the full prompt before any state changes.
             let preserve = req.preserve_thinking.unwrap_or(e.preserve_thinking);
             // An assistant message at the end is continued, not answered: the prompt stops inside it.
-            let open = tpl.render_open(&req.messages, &req.tools, req.think.unwrap_or(e.think_default), preserve);
+            let open = tpl.render_open(&req.messages, prompt_tools, req.think.unwrap_or(e.think_default), preserve);
             let n_hist = req.messages.len() - open.is_some() as usize;
-            let prompt = open.unwrap_or_else(|| tpl.render(&req.messages, &req.tools, req.think.unwrap_or(e.think_default), preserve, true));
+            let prompt = open.unwrap_or_else(|| tpl.render(&req.messages, prompt_tools, req.think.unwrap_or(e.think_default), preserve, true));
             // The system and tools block, which compacted or rewritten conversations keep.
             let n_sys = req.messages.iter().take_while(|m| m.role == "system").count();
-            let system = tpl.render(&req.messages[..n_sys], &req.tools, req.think.unwrap_or(e.think_default), preserve, false);
+            let system = tpl.render(&req.messages[..n_sys], prompt_tools, req.think.unwrap_or(e.think_default), preserve, false);
             let images: Vec<String> = req.messages.iter().flat_map(|m| m.images.iter().cloned()).collect();
             // An image the server cannot use (no projector, a URL that is not an image) gets a 400, not a dropped connection.
             let (image_input, vision_prompt, ids) = match (|| -> anyhow::Result<_> {
@@ -4784,7 +4796,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                     Some(p) => {
                         // The history's rows are kept for the next turn, as `chat` keeps its tokens (#143).
                         let input = image_input.as_ref().unwrap();
-                        let history = tpl.render(&req.messages[..n_hist], &req.tools, req.think.unwrap_or(e.think_default), preserve, false);
+                        let history = tpl.render(&req.messages[..n_hist], prompt_tools, req.think.unwrap_or(e.think_default), preserve, false);
                         let n_img: usize = req.messages[..n_hist].iter().map(|m| m.images.len()).sum();
                         let first = ImageInput { grids: input.grids[..n_img].to_vec(), embeddings: vec![], hashes: vec![] };
                         let keep = build_image_prompt(tok, &first, &images[..n_img], &history).ok()
@@ -4792,7 +4804,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                         let (logits, reused) = r.chat_image(p, &input.embeddings, &input.hashes, keep)?;
                         (p.ids.clone(), logits, reused)
                     }
-                    None => r.chat(tok, &prompt, &tpl.render(&req.messages[..n_hist], &req.tools, req.think.unwrap_or(e.think_default), preserve, false), &system)?,
+                    None => r.chat(tok, &prompt, &tpl.render(&req.messages[..n_hist], prompt_tools, req.think.unwrap_or(e.think_default), preserve, false), &system)?,
                 }))?;
                 (_, logits, cached) = (chat_ids, chat_logits, chat_cached);
                 if let Runner::Slot(c) = &*r && let Some(t) = c.started { t0 = t; start(&mut busy); }
@@ -4868,9 +4880,27 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             // A malformed call goes out as plain text. A reply that broke off inside a later call (max_tokens, a stop
             // string) or that went on past its calls keeps the calls that finished, which a stream already sent, and
             // drops the rest. One cut by max_tokens still says "length".
-            let full = if tools { tpl.parse_calls(&hold.text, &req.tools) } else { None };
+            let (full, compact_answer) = if req.compact_tool_protocol {
+                let user_text = req.messages.iter().rev().find(|m| m.role == "user").map_or("", |m| m.content.as_str());
+                match rusting_strata::chat::parse_compact_reply_for_user(&hold.text, &req.tools, user_text) {
+                    Ok(CompactReply::Answer(text)) => (None, Some(text)),
+                    Ok(CompactReply::Call { name, arguments }) => (Some((String::new(), vec![(name, arguments)])), None),
+                    Err(err) => {
+                        last.completion_tokens = out.len();
+                        last.finish = "invalid_compact_protocol".into();
+                        if std::env::var_os("STRATA_COMPACT_DIAGNOSTICS").and_then(|v| v.into_string().ok())
+                            .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true")) {
+                            say!("compact-v1 rejected model output: {}", rusting_strata::chat::redacted_compact_output(&hold.text, &req.tools));
+                        }
+                        let timings = llama_timings(&last);
+                        log(&last, &experts);
+                        s.stats.lock().unwrap().record(last);
+                        return send(&mut w, "502 Bad Gateway", json!({"error": {"message": format!("invalid compact-v1 model reply: {err:#}"), "type": "server_error"}, "timings": timings}));
+                    }
+                }
+            } else { (if tools { tpl.parse_calls(&hold.text, &req.tools) } else { None }, None) };
             let whole = full.is_some();
-            let calls = full.or_else(|| tpl.finished_calls(&hold.text, &req.tools).filter(|_| tools));
+            let calls = full.or_else(|| if req.compact_tool_protocol { None } else { tpl.finished_calls(&hold.text, &req.tools).filter(|_| tools) });
             let called = calls.is_some() && (whole || stop);
             last.completion_tokens = out.len();
             last.finish = if called { "tool_calls" } else if stop { "stop" } else { "length" }.into();
@@ -4937,7 +4967,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                 Ok(write!(w, "data: {last}\n\ndata: [DONE]\n\n")?)
             } else {
                 let message = match &calls { Some(c) => calls_json(c, false), None => {
-                    let (r, a) = split_think(think_open, &hold.text);
+                    let (r, a) = split_think(think_open, compact_answer.as_deref().unwrap_or(&hold.text));
                     if r.is_empty() { json!({"role": "assistant", "content": a}) } else { json!({"role": "assistant", "content": a, "reasoning_content": r}) }
                 } };
                 send(&mut w, "200 OK", json!({"id": id, "object": "chat.completion", "created": created, "model": name,

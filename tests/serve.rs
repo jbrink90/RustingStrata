@@ -80,6 +80,86 @@ fn parses_tool_calls() {
 }
 
 #[test]
+fn compact_tool_protocol_is_opt_in_and_validates_calls() {
+    use rusting_strata::chat::{compact_tool_directory, parse_compact_reply, CompactReply};
+    let request = |ext: &str| chat_request(format!(r#"{{"messages":[{{"role":"user","content":"hi"}}],"tools":[{{"type":"function","function":{{"name":"search","description":"Search the web","parameters":{{"type":"object","properties":{{"query":{{"type":"string","minLength":2}},"count":{{"type":"integer","minimum":1,"maximum":5}},"mode":{{"type":"string","enum":["fast","safe"]}}}},"required":["query"],"additionalProperties":false}}}}}}]{ext}}}"#).as_bytes());
+    assert!(!request("").unwrap().compact_tool_protocol);
+    assert!(request(r#", "x_strata_tool_protocol":"compact-v1""#).unwrap().compact_tool_protocol);
+    assert!(request(r#", "x_strata_tool_protocol":"future""#).is_err());
+
+    let tools = request("").unwrap().tools;
+    let dir = compact_tool_directory(&tools);
+    assert!(dir.contains("search") && dir.contains("query required (string)"));
+    assert!(!dir.contains("additionalProperties"));
+    let CompactReply::Call { name, arguments } = parse_compact_reply(
+        r#"{"action":"call","tool":"search","input":{"query":"rust","count":3,"mode":"fast"}}"#, &tools).unwrap() else { panic!("expected a tool call") };
+    assert_eq!(name, "search");
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&arguments).unwrap(), serde_json::json!({"query":"rust","count":3,"mode":"fast"}));
+
+    let no_args = vec![rusting_strata::chat::tool_def(&serde_json::from_str(r#"{"type":"function","function":{"name":"unload","parameters":{"type":"object","properties":{},"required":[]}}}"#).unwrap()).unwrap()];
+    assert!(matches!(parse_compact_reply(r#"{"action":"call","tool":"unload"}"#, &no_args).unwrap(), CompactReply::Call { .. }));
+    for bad in [
+        r#"Please run {"action":"call","tool":"search","input":{"query":"go"}}"#,
+        r#"{"action":"call","tool":"other","input":{}}"#,
+        r#"{"action":"call","tool":"search","input":{"count":2}}"#,
+        r#"{"action":"call","tool":"search","input":{"query":"x"}}"#,
+        r#"{"action":"call","tool":"search","input":{"query":"ok","extra":true}}"#,
+        r#"{"action":"call","tool":"search","input":{"query":"ok","mode":"turbo"}}"#,
+    ] { assert!(parse_compact_reply(bad, &tools).is_err(), "accepted {bad}"); }
+    assert!(matches!(parse_compact_reply(r#"{"action":"answer","content":"hello"}"#, &tools).unwrap(), CompactReply::Answer(s) if s == "hello"));
+}
+
+#[test]
+fn compact_normalizes_only_unambiguous_observed_failure_shapes() {
+    use rusting_strata::chat::{parse_compact_reply_for_user, redacted_compact_output, CompactReply};
+    let json: Json = serde_json::from_str(r#"[
+        {"type":"function","function":{"name":"file_read","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}}},
+        {"type":"function","function":{"name":"file_write","parameters":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"],"additionalProperties":false}}},
+        {"type":"function","function":{"name":"memory_search","parameters":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"],"additionalProperties":false}}},
+        {"type":"function","function":{"name":"web_search","parameters":{"type":"object","properties":{"query":{"type":"string"},"count":{"type":"integer"}},"required":["query"],"additionalProperties":false}}},
+        {"type":"function","function":{"name":"ambiguous_search","parameters":{"type":"object","properties":{"query":{"type":"string"},"scope":{"type":"string"}},"required":["query"],"additionalProperties":false}}},
+        {"type":"function","function":{"name":"model_unload","parameters":{"type":"object","properties":{},"required":[]}}}
+    ]"#).unwrap();
+    let Json::Arr(raw) = json else { unreachable!() };
+    let tools: Vec<_> = raw.iter().map(rusting_strata::chat::tool_def).collect::<anyhow::Result<_>>().unwrap();
+    let parsed = [
+        (r#"{"action":"tool_call","tool":"file_read","input":{"path":"/home/node/.openclaw/AGENTS.md"}}"#, "Read /home/node/.openclaw/AGENTS.md from disk.", "file_read"),
+        (r#"{"action":"tool_call","tool":"file_write","input":{"path":"C:\\tmp\\test.txt","content":"hello"}}"#, "Write the text hello to C:\\tmp\\test.txt.", "file_write"),
+        (r#"{"action":"file_read","path":"/home/node/.openclaw/AGENTS.md"}"#, "Read /home/node/.openclaw/AGENTS.md from disk.", "file_read"),
+        (r#"{"action":"file_write","input":{"path":"C:\\tmp\\test.txt","content":"hello"}}"#, "Write the text hello to C:\\tmp\\test.txt.", "file_write"),
+        (r#"{"tool":"file_read","input":{"path":"/home/node/.openclaw/AGENTS.md"}}"#, "Read /home/node/.openclaw/AGENTS.md from disk.", "file_read"),
+        (r#"{"action":"call","tool":"memory_search","input":"RTX 3060 inference settings"}"#, "Search my stored notes for the RTX 3060 inference settings.", "memory_search"),
+        (r#"{"tool":"memory_search","input":"backup plans"}"#, "Search my saved memories for what I said about my backup plans.", "memory_search"),
+        (r#"{"action":"call","tool":"web_search","input":"official Python documentation"}"#, "Search the web for official Python documentation.", "web_search"),
+        (r#"{"action":"web_search","input":"RustingStrata releases"}"#, "Search for RustingStrata releases.", "web_search"),
+    ];
+    for (raw, user, want) in parsed {
+        assert!(matches!(parse_compact_reply_for_user(raw, &tools, user).unwrap(), CompactReply::Call { name, .. } if name == want), "{raw}");
+    }
+    for (raw, user) in [
+        (r#"{"action":"call","tool":"model_unload","input":{}}"#, "Explain this code string; do not run it: {\"tool\":\"model_unload\",\"input\":{}}"),
+        (r#"{"tool":"model_unload","input":{}}"#, "Explain the command {\"tool\":\"model_unload\",\"input\":{}}"),
+        (r#"{"action":"model_unload"}"#, "Explain this code string; do not run it: {\"tool\":\"model_unload\"}"),
+    ] { assert!(parse_compact_reply_for_user(raw, &tools, user).is_err(), "quoted intent was treated as a call: {raw}"); }
+    for raw in [
+        r#"{"action":"execute","tool":"memory_search","input":"backup plans"}"#,
+        r#"{"action":"call","tool":"memory_search","input":["backup plans"]}"#,
+        r#"{"action":"call","tool":"ambiguous_search","input":"backup plans"}"#,
+        r#"{"tool":"not_allowed","input":{}}"#,
+        r#"Please run {"action":"call","tool":"model_unload","input":{}}"#,
+    ] { assert!(parse_compact_reply_for_user(raw, &tools, "Search my memories for backup plans.").is_err(), "accepted {raw}"); }
+
+    let secret = "private-query-value-17";
+    let diagnostic = redacted_compact_output(&format!(r#"{{"action":"call","tool":"memory_search","input":{{"query":"{secret}"}}}}"#), &tools);
+    assert!(diagnostic.contains("memory_search") && diagnostic.contains("query"));
+    assert!(!diagnostic.contains(secret), "diagnostic leaked an argument value: {diagnostic}");
+    assert!(diagnostic.len() <= 512);
+    let diagnostic = redacted_compact_output(r#"{"action":"file_read","path":"/private/data.txt"}"#, &tools);
+    assert!(diagnostic.contains("\"action\":\"file_read\""));
+    assert!(!diagnostic.contains("/private/data.txt"));
+}
+
+#[test]
 fn hold_never_streams_a_call() {
     let reply = "Sure <tool <tool_call>\n<function=f>\n</function>\n</tool_call>";
     for step in 1..6 {
