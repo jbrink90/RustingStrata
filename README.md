@@ -161,6 +161,228 @@ Source map: `src/gguf.rs` (file reader), `src/quant/` (dequantization), `src/mod
 (the models with their own forward), `src/serve.rs` (HTTP), `src/chat.rs` (chat templates and tool calls),
 `src/main.rs` (CLI).
 
+
+## Experimental: Compact Tool Protocol
+
+**Branch:** `feature/compact-tool-protocol`  
+**Status:** Experimental — Phase 1 implemented and benchmarked
+
+### Overview
+
+The Compact Tool Protocol is an experimental enhancement to RustingStrata designed to reduce the context overhead associated with LLM tool calling.
+
+Traditional OpenAI-compatible tool calling provides language models with complete function definitions, including descriptions, JSON parameter schemas, argument types, and validation constraints. While this enables structured tool invocation, it also introduces substantial prompt overhead—particularly in agentic environments where dozens or hundreds of tools may be registered but only a small subset is relevant to any individual request.
+
+This project explores a different approach:
+
+**What if the inference runtime, rather than the language model, assumed greater responsibility for understanding and enforcing tool contracts?**
+
+Instead of transmitting complete tool schemas into the model's context, RustingStrata presents a compact directory describing the available capabilities. The model selects a tool and proposes its arguments, while RustingStrata validates and normalizes that response against the original tool definitions.
+
+The result is a smaller model-facing interface without requiring downstream applications to adopt a new tool-calling API.
+
+### Design Philosophy
+
+The implementation separates tool calling into three responsibilities:
+
+1. **The language model determines intent.** It receives a compact description of available capabilities and decides whether a tool is necessary.
+2. **RustingStrata enforces the contract.** The inference server retains the complete tool definitions, validates proposed calls, and performs narrowly scoped deterministic normalization.
+3. **The application harness executes the operation.** OpenClaw, MCP clients, or other applications continue receiving conventional OpenAI-compatible `tool_calls` and remain responsible for authorization and execution.
+
+This separation reduces the amount of operational information the model must process while preserving the structured interface expected by existing clients.
+
+### How It Works
+
+```text
+                    Application / Agent Harness
+                               |
+                     Tool definitions + query
+                               |
+                               v
+                         RustingStrata
+                               |
+                   +----------------------+
+                   | Compact Tool Protocol|
+                   |                      |
+                   | Retain full schemas  |
+                   | Generate directory   |
+                   +----------------------+
+                               |
+                               v
+                         Language Model
+                               |
+                    Compact tool proposal
+                               |
+                               v
+                         RustingStrata
+                               |
+                   +----------------------+
+                   | Validate tool name   |
+                   | Validate arguments   |
+                   | Normalize safe forms |
+                   | Reject invalid calls |
+                   +----------------------+
+                               |
+                               v
+                     Standard OpenAI tool_calls
+                               |
+                               v
+                    Application / Agent Harness
+                               |
+                         Tool execution
+```
+
+The server does not execute tools or introduce new external service dependencies.
+
+### Enabling the Protocol
+
+The compact protocol is explicitly opt-in through an extension to the OpenAI-compatible chat-completions request:
+
+```json
+{
+  "model": "local-agent",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Search the web for RustingStrata benchmarks."
+    }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "web_search",
+        "description": "Search the web.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string"
+            }
+          },
+          "required": ["query"]
+        }
+      }
+    }
+  ],
+  "x_strata_tool_protocol": "compact-v1",
+  "stream": false
+}
+```
+
+Without `x_strata_tool_protocol`, RustingStrata continues using its existing native tool-calling implementation.
+
+Successful compact invocations return standard OpenAI-compatible `tool_calls` rather than exposing the experimental internal response format to downstream clients.
+
+### Experimental Benchmark Results
+
+The implementation was evaluated against the existing native tool-calling path using Qwen3 4B Instruct.
+
+**Benchmark configuration:**
+
+- Model: Qwen3-4B-Instruct-2507-Q5_K_M
+- Hardware: NVIDIA GeForce RTX 3060 12 GB
+- Tool catalog: 19 registered tools
+- Scenarios: 24 distinct test cases
+- Repetitions: 5 per scenario
+- Total requests: 240 (120 per protocol)
+- Tool execution: Mocked
+
+| Metric | Native tool calling | Compact Tool Protocol |
+|---|---:|---:|
+| Strict accuracy | 95.8% (115/120) | **100% (120/120)** |
+| HTTP errors | 0 | 0 |
+| Average prompt tokens | 1,602.62 | **641.62** |
+| Median prompt tokens | 1,601.50 | **640.50** |
+| Median request latency | 1,446.01 ms | **836.50 ms** |
+| Average request latency | 1,429.03 ms | **842.18 ms** |
+
+**Observed improvements:**
+
+- Approximately **60% fewer prompt tokens** per request.
+- Approximately **42% lower median response latency** in this benchmark.
+- No observed loss of tool-calling accuracy in the final test configuration.
+- No HTTP errors across the 120 compact-protocol requests.
+
+These measurements reflect a fixed benchmark suite using one model and simulated tool operations. They should not be interpreted as proof of universal accuracy, production reliability, or equivalent performance across all inference backends.
+
+### Implementation Achievements
+
+The initial prototype demonstrates several capabilities:
+
+**Reduced context overhead**
+
+Full parameter schemas remain available to RustingStrata for validation but are not reproduced in their entirety in the model-facing compact directory.
+
+**Backward-compatible responses**
+
+The server translates valid compact proposals into conventional OpenAI-compatible tool calls, allowing clients to continue using their existing response-handling logic.
+
+**Deterministic argument normalization**
+
+The parser supports narrowly defined repairs for observed model-output patterns, including omitted input for zero-argument tools, supported file-tool action forms, and bare-string arguments when a registered schema contains exactly one required string field.
+
+**Fail-closed validation**
+
+Unknown tools, unexpected fields, ambiguous string arguments, and unsupported schema constructs are rejected rather than silently interpreted or executed.
+
+**Improved tool-selection behavior**
+
+The benchmark included ordinary conversation, argument generation, tool selection, quoted command examples, and attempts to induce unintended tool calls. The final implementation passed the tested scenarios, including previously problematic quoted-tool cases.
+
+**Optional diagnostics**
+
+Compact parse diagnostics can be enabled with:
+
+```text
+STRATA_COMPACT_DIAGNOSTICS=1
+```
+
+Diagnostics are disabled by default. When enabled, they provide bounded information about parsing failures, redact argument values, and suppress non-JSON output.
+
+### Current Limitations
+
+Phase 1 intentionally maintains a narrow scope.
+
+The compact protocol currently supports non-streaming `/v1/chat/completions` requests on RustingStrata's shared main-engine inference path.
+
+Streaming responses, Anthropic-compatible `/v1/messages`, constrained grammars, and separate `Runner::Own` backends are not yet supported by this experimental path.
+
+Unsupported configurations and schema constructs fail closed. A secondary language model, semantic intent classifier, and general-purpose error-correction loop are not implemented.
+
+Native tool calling remains the default and the compatibility baseline.
+
+### Future Research
+
+This branch establishes the foundation for exploring a broader hypothesis:
+
+**Tool execution contracts should be owned and enforced by software, while language models should receive only the information necessary to select and request capabilities.**
+
+Potential subsequent phases include:
+
+- Targeted error feedback and bounded correction attempts.
+- Optional CPU-resident small language models for repairing ambiguous tool proposals.
+- Progressive disclosure of argument requirements.
+- Larger tool catalogs and more diverse adversarial benchmark scenarios.
+- Multi-turn tool-use evaluation with real tool results.
+- Streaming and additional backend compatibility.
+- Measuring total end-to-end context usage, including correction overhead.
+
+A small secondary model—potentially in the 135M–500M parameter range—could eventually serve as a tool-call interpretation coprocessor. Such a model would propose repairs without independently authorizing or executing actions.
+
+This remains a research direction rather than an implemented capability.
+
+### Project Significance
+
+The Compact Tool Protocol demonstrates that full tool schemas are not necessarily required inside the model's inference context to achieve reliable structured tool calling.
+
+In the tested environment, delegating contract validation and limited normalization to the inference runtime reduced prompt consumption by approximately 60% while maintaining compatibility with conventional OpenAI tool responses.
+
+For local models with constrained context windows, agentic workloads, or limited inference resources, this architecture offers a promising direction for reducing token overhead without sacrificing the flexibility of external tool ecosystems.
+
+**The central objective is not to make language models better at parsing JSON. It is to stop requiring language models to perform work that conventional software can handle more efficiently and deterministically.**
+
+
 ## License
 
 RustingStrata is released under the [RustingStrata License 1.0](LICENSE.md). You may use, modify and distribute it,
