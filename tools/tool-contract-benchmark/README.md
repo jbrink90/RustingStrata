@@ -7,6 +7,8 @@ A reproducible, **stdlib-only Python 3.10+** benchmark for comparing:
 
 **No real tool execution occurs.** All selected functions are validated against an in-process registry and can be given simulated results. `model_unload`, `file_write`, and other actions **do not** affect your computer. The only outgoing network calls are HTTP requests to your configured inference endpoint.
 
+The `strata-compact-repair` arm uses the same server-side compact-v1 request as `strata-compact` and explicitly opts into one bounded correction attempt. The repair loop does not run on successful first passes. The offline Rust tests use controlled fake generations to force malformed and repairable outputs; the live-model benchmark records naturally occurring retries, if any. It does not use a test backdoor or claim forced model failures.
+
 ## Requirements
 
 - Windows PowerShell and Python 3.10 or later (`py -3 --version`).
@@ -34,6 +36,9 @@ py -3 .\benchmark.py --preset smoke
 
 # Standard: up to 24 cases, 5/19 tools, 2 repetitions (176 model calls)
 py -3 .\benchmark.py --preset standard --max-tokens 192
+
+# Compare native, compact-v1 without repair, and the opt-in correction arm
+py -3 .\benchmark.py --preset standard --variants native strata-compact strata-compact-repair --catalog-sizes 5 19 --repetitions 2 --pause 0.5
 
 # Full: all cases, 5/19/50 tools, 3 repetitions (hundreds of calls)
 py -3 .\benchmark.py --preset full --repetitions 3 --seed 2026

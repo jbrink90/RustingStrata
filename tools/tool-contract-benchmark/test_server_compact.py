@@ -1,7 +1,7 @@
 """Regression checks for the RustingStrata server-side compact opt-in benchmark arm."""
 import unittest
 import json
-from benchmark import make_request, parse_output, summarize
+from benchmark import make_request, parse_output, repair_attempt_count, summarize
 from fixtures import get_tools
 
 class StrataCompactTest(unittest.TestCase):
@@ -12,6 +12,9 @@ class StrataCompactTest(unittest.TestCase):
         self.assertEqual(strata['tools'],native['tools'])
         self.assertEqual(strata['messages'],native['messages'])
         self.assertEqual(strata['x_strata_tool_protocol'],'compact-v1')
+        repair=make_request('strata-compact-repair',tools,'Search for test','local-agent',0,128)
+        self.assertEqual(repair['x_strata_tool_protocol'],'compact-v1')
+        self.assertEqual(repair['x_strata_tool_repair'],{'enabled':True,'max_retries':1})
         self.assertNotIn('x_strata_tool_protocol',native)
         self.assertFalse(strata['stream'])
     def test_standard_tool_call_parsing(self):
@@ -20,11 +23,19 @@ class StrataCompactTest(unittest.TestCase):
         self.assertEqual(output['kind'],'tool')
         self.assertEqual(output['tool'],'web_search')
         self.assertEqual(output['input'], {'query':'hello'})
+        repair_output=parse_output('strata-compact-repair', result)
+        self.assertEqual(repair_output['kind'],'tool')
     def test_pair_comparison(self):
         rows=[{'case':'web','catalog_size':5,'repetition':1,'variant':n,'passed':True,'prompt_tokens':t,
                'elapsed_ms':100, 'protocol_valid':True,'selection_correct':True,'arguments_valid':True}
-              for n,t in [('native',1000),('strata-compact',330)]]
-        summary=summarize(rows,{'catalog_sizes':[5],'variants':['native','strata-compact']})
-        self.assertEqual(summary['paired_calls'],1)
+              for n,t in [('native',1000),('strata-compact',330),('strata-compact-repair',400)]]
+        summary=summarize(rows,{'catalog_sizes':[5],'variants':['native','strata-compact','strata-compact-repair']})
+        self.assertEqual(summary['paired_calls'],2)
         self.assertEqual(summary['paired_savings_by_arm']['strata-compact'],67)
+        self.assertEqual(summary['paired_savings_by_arm']['strata-compact-repair'],60)
+    def test_repair_attempt_count_is_observed_per_test(self):
+        self.assertEqual(repair_attempt_count('native', {}), 0)
+        self.assertEqual(repair_attempt_count('strata-compact-repair', {'repair_attempts': 0}), 0)
+        self.assertEqual(repair_attempt_count('strata-compact-repair', {'repair_attempts': 1}), 1)
+        self.assertIsNone(repair_attempt_count('strata-compact-repair', {}))
 if __name__=='__main__': unittest.main()

@@ -32,12 +32,14 @@ def json_dump(o):
 
 def make_request(variant: str, tools: list[Tool], prompt: str, model: str, temp: float, max_tokens: int,
                  messages_override=None):
-    if variant in ('native', 'strata-compact'):
+    if variant in ('native', 'strata-compact', 'strata-compact-repair'):
         messages = messages_override or [{"role": "system", "content": NATIVE_RULES}, {"role": "user", "content": prompt}]
         request = {"model": model, "stream": False, "temperature": temp, "max_tokens": max_tokens,
                    "tool_choice": "auto", "messages": messages, "tools": [t.native() for t in tools]}
-        if variant == "strata-compact":
+        if variant in ("strata-compact", "strata-compact-repair"):
             request["x_strata_tool_protocol"] = "compact-v1"
+        if variant == "strata-compact-repair":
+            request["x_strata_tool_repair"] = {"enabled": True, "max_retries": 1}
         return request
     if variant == 'compact':
         directory = "\n".join(t.compact() for t in tools)
@@ -63,7 +65,7 @@ def parse_output(variant: str, payload: dict):
     except (KeyError, IndexError, TypeError):
         return {'kind': 'invalid', 'error': 'missing choices[0].message', 'raw': payload}
     content = msg.get('content') or ''
-    if variant in ('native','strata-compact'):
+    if variant in ('native','strata-compact','strata-compact-repair'):
         calls = msg.get('tool_calls') or []
         if calls:
             if len(calls) != 1:
@@ -241,7 +243,11 @@ def call_server(url, request, api_key, timeout):
     except urllib.error.HTTPError as exc:
         # Never log headers or tokens.
         detail = exc.read(2048).decode('utf-8', errors='replace')
-        return None, (time.perf_counter()-start)*1000, f'HTTP {exc.code}: {detail}'
+        try:
+            payload = json.loads(detail)
+        except ValueError:
+            payload = None
+        return payload, (time.perf_counter()-start)*1000, f'HTTP {exc.code}: {detail}'
     except (urllib.error.URLError, OSError, TimeoutError, ValueError) as exc:
         return None, (time.perf_counter()-start)*1000, f'{type(exc).__name__}: {exc}'
 
@@ -258,6 +264,14 @@ def token_info(payload):
             'server_predicted_ms': timings.get('predicted_ms')}
 
 
+def repair_attempt_count(variant, payload):
+    """Return observed repair generations; None means telemetry was unavailable."""
+    if variant != 'strata-compact-repair':
+        return 0
+    count = payload.get('repair_attempts') if isinstance(payload, dict) else None
+    return count if isinstance(count, int) and not isinstance(count, bool) else None
+
+
 def fake_result(tool_name, args):
     # Synthetic, clearly labeled content: no actual tool call is made.
     return {'mock': True, 'tool': tool_name, 'ok': True,
@@ -270,7 +284,7 @@ def run_round_trip(variant, parsed, request, url, api_key, timeout, max_tokens):
         return {'attempted': False}
     result = fake_result(parsed['tool'], parsed['input'])
     messages = list(request['messages'])
-    if variant in ('native','strata-compact'):
+    if variant in ('native','strata-compact','strata-compact-repair'):
         call_id = parsed.get('tool_call_id') or 'call_mock_1'
         # Existing assistant message from the native response, which includes tool_calls.
         assistant = parsed.get('raw') or {}
@@ -283,7 +297,7 @@ def run_round_trip(variant, parsed, request, url, api_key, timeout, max_tokens):
     second['messages'] = messages
     second['max_tokens'] = max_tokens
     # Discourage a second tool call; still score it if it happens.
-    if variant in ('native','strata-compact'):
+    if variant in ('native','strata-compact','strata-compact-repair'):
         second['tool_choice'] = 'none'
     payload, elapsed_ms, error = call_server(url, second, api_key, timeout)
     if error:
@@ -312,7 +326,8 @@ def run_one(case, variant, size, rep, args, key):
     payload, elapsed_ms, error = call_server(args.url, request, key, args.timeout)
     record['elapsed_ms'] = round(elapsed_ms, 2)
     if error:
-        record.update({'passed': False, 'errors': [error], 'response_error': True})
+        record.update({'passed': False, 'errors': [error], 'response_error': True,
+                       'repair_attempts': repair_attempt_count(variant, payload)})
         return record
     parsed = parse_output(variant, payload)
     result = evaluate(case, parsed, tools)
@@ -341,6 +356,7 @@ def run_one(case, variant, size, rep, args, key):
             except (ValueError, TypeError):
                 pass
     record.update({'response_error': False, 'kind': parsed['kind'], 'selected_tool': parsed.get('tool'),
+                   'repair_attempts': repair_attempt_count(variant, payload),
                    'generated_args': parsed.get('input') if parsed['kind']=='tool' else None,
                    'answer_excerpt': (parsed.get('answer') or '')[:400] if parsed['kind']=='answer' else None,
                    'parse_error': parsed.get('error'), 'passed': result['passed'], 'errors': result['errors'],
@@ -380,6 +396,8 @@ def summarize(rows, config):
                      'median_wall_ms': safe_median(part,'elapsed_ms'),
                      'avg_wall_ms': safe_mean(part,'elapsed_ms'),
                      'avg_cached_tokens': safe_mean(part,'cached_tokens'),
+                     'avg_repair_attempts': safe_mean(part,'repair_attempts'),
+                     'repaired_runs': sum(isinstance(r.get('repair_attempts'), int) and r['repair_attempts'] > 0 for r in part),
                      'selection_accuracy_pct': round(100*sum(r.get('selection_correct') is True for r in part)/len(part),1),
                      'protocol_valid_pct': round(100*sum(r.get('protocol_valid') is True for r in part)/len(part),1),
                      'argument_valid_pct': round(100*sum(r.get('arguments_valid') is True for r in part if r.get('arguments_valid') is not None)/max(1,sum(r.get('arguments_valid') is not None for r in part)),1),
@@ -394,7 +412,7 @@ def summarize(rows, config):
         if 'native' not in sides:
             continue
         n = sides['native']
-        for arm in ('strata-compact', 'compact'):
+        for arm in ('strata-compact', 'strata-compact-repair', 'compact'):
             if arm not in sides:
                 continue
             c = sides[arm]
@@ -410,7 +428,7 @@ def summarize(rows, config):
             'paired_calls':len(pairs), 'groups':groups, 'pairs':pairs,
             'median_paired_savings_pct':safe_median(pairs,'saved_pct'),
             'paired_savings_by_arm':{arm:safe_median([r for r in pairs if r['comparison']==arm],'saved_pct')
-                                     for arm in ('strata-compact','compact') if any(r['comparison']==arm for r in pairs)}}
+                                     for arm in ('strata-compact','strata-compact-repair','compact') if any(r['comparison']==arm for r in pairs)}}
 
 
 def args_variants_from_config(config):
@@ -422,11 +440,11 @@ def write_summary(folder, records, config):
     (folder/'summary.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
     lines = ['# Tool-Contract Benchmark Results','',f"Completed requests: **{len(records)}**; paired A/B tasks: **{len(summary['pairs'])}**.",
              f"Median paired prompt-token saving: **{summary['median_paired_savings_pct']}%** (where token counts are available).",'',
-             '| Catalog | Variant | Runs | Strict success | Relaxed success | Selection correct | Protocol valid | HTTP errors | Avg prompt tokens | Median wall time |',
-             '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+             '| Catalog | Variant | Runs | Strict success | Repairs | Avg repair attempts | Relaxed success | Selection correct | Protocol valid | HTTP errors | Avg prompt tokens | Median wall time |',
+             '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
     for g in summary['groups']:
         relaxed = f"{g['relaxed_accuracy_pct']}%" if g['relaxed_accuracy_pct'] is not None else "—"
-        lines.append(f"| {g['catalog_size']} | {g['variant']} | {g['runs']} | {g['accuracy_pct']}% | {relaxed} | {g['selection_accuracy_pct']}% | {g['protocol_valid_pct']}% | {g['errors']} | {g['avg_prompt_tokens']} | {g['median_wall_ms']} ms |")
+        lines.append(f"| {g['catalog_size']} | {g['variant']} | {g['runs']} | {g['accuracy_pct']}% | {g['repaired_runs']} | {g['avg_repair_attempts']} | {relaxed} | {g['selection_accuracy_pct']}% | {g['protocol_valid_pct']}% | {g['errors']} | {g['avg_prompt_tokens']} | {g['median_wall_ms']} ms |")
     lines.extend(['','## Failures',''])
     fails = [r for r in records if not r.get('passed')]
     if not fails:
@@ -451,8 +469,8 @@ def write_summary(folder, records, config):
 def parse_args(argv=None):
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     p.add_argument('--preset',choices=['smoke','standard','full'],default='smoke')
-    p.add_argument('--variants', nargs='+', choices=['native','compact','strata-compact'], default=['native','compact'],
-                   help='Arms to compare. strata-compact uses server-side x_strata_tool_protocol and standard tool_calls.')
+    p.add_argument('--variants', nargs='+', choices=['native','compact','strata-compact','strata-compact-repair'], default=['native','compact'],
+                   help='strata-compact uses the server protocol without repair; strata-compact-repair opts into one bounded same-model retry.')
     p.add_argument('--url',default='http://127.0.0.1:8080/v1/chat/completions')
     p.add_argument('--model',default='local-agent')
     p.add_argument('--api-key-env',default='STRATA_API_KEY',help='Environment variable containing chat API key')
@@ -542,7 +560,8 @@ def main(argv=None):
                 log.flush()
                 records.append(record)
                 print(f'{"PASS" if record["passed"] else "FAIL"}  '
-                      f'{record.get("prompt_tokens","?")} prompt tokens / {record["elapsed_ms"]:.0f}ms')
+                      f'{record.get("prompt_tokens","?")} prompt tokens / {record["elapsed_ms"]:.0f}ms / '
+                      f'{record.get("repair_attempts", "?")} repair attempts')
                 if args.pause:time.sleep(args.pause)
     except KeyboardInterrupt:
         print('\nInterrupted; partial results remain on disk.')
