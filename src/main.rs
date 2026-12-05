@@ -9,7 +9,7 @@ use rusting_strata::{say, term};
 use rusting_strata::model::{Model, State};
 use rusting_strata::{backend, gpu_model::GpuModel};
 use rusting_strata::{config::ModelConfig, gguf::Gguf, hf, ops, ops::Sampler, quant::GgmlType, serve, tokenizer::Tokenizer};
-use rusting_strata::chat::{CompactReply, Hold, Msg, Template, Think};
+use rusting_strata::chat::{Hold, Msg, Template, Think};
 use rusting_strata::vision::{self, VisionProjector};
 use serde_json::json;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -3571,6 +3571,36 @@ fn decode(r: &mut Runner, tok: &Tokenizer, mtp: bool, smp: &mut Sampler, mut log
     Ok((out, stopped))
 }
 
+/// One text-only continuation used only by the opt-in compact repair path. The previous assistant proposal is in
+/// `msgs` before the final, schema-derived system feedback message; `Runner::chat` applies its normal cached-prefix check.
+fn compact_repair_attempt(r: &mut Runner, tok: &Tokenizer, tpl: Template, msgs: &[Msg], system: &str, preserve: bool,
+    req: &serve::ChatRequest, e: &Engine, smp: &mut Sampler, w: &mut TcpStream, deadline: Instant, s: &Serving)
+    -> anyhow::Result<rusting_strata::chat::CompactAttempt> {
+    anyhow::ensure!(Instant::now() < deadline, "request deadline exceeded during compact repair");
+    anyhow::ensure!(!serve::gone(w), "client closed the connection");
+    anyhow::ensure!(msgs.last().is_some_and(|m| m.role == "system"), "compact repair feedback is missing");
+    let history = tpl.render(&msgs[..msgs.len() - 1], &[], false, preserve, false);
+    let prompt = tpl.render(msgs, &[], false, preserve, true);
+    let started = Instant::now();
+    let (ids, logits, cached) = r.chat(tok, &prompt, &history, system)?;
+    let prefill_ms = started.elapsed().as_secs_f64() * 1e3;
+    let n = room(e, ids.len(), req.max_tokens.unwrap_or(usize::MAX).min(s.max_tokens));
+    anyhow::ensure!(n > 0, "not enough context room for compact repair prompt");
+    let mut hold = Hold::new(false, req.stop.clone());
+    let mut decoded = 0usize;
+    let before_decode = Instant::now();
+    let (out, _) = decode(r, tok, e.mtp() > 0, smp, logits, n, Some((false, req.thinking_budget.unwrap_or(e.thinking_budget))), &mut |piece| {
+        decoded += 1;
+        s.stats.lock().unwrap().live_tokens += 1;
+        if decoded % 16 == 0 && serve::gone(w) { anyhow::bail!("client closed the connection"); }
+        if Instant::now() >= deadline { anyhow::bail!("request deadline exceeded during compact repair"); }
+        hold.push(piece);
+        Ok(hold.stopped)
+    })?;
+    Ok(rusting_strata::chat::CompactAttempt { raw: hold.text, prompt_tokens: ids.len(), completion_tokens: out.len(), cached_tokens: cached,
+        prefill_ms, decode_ms: before_decode.elapsed().as_secs_f64() * 1e3 })
+}
+
 /// The answers `interface` asks for, as the arguments of the command to run: the model (a number from `models`, or
 /// the last row and then a path to a file or to a folder to list), the mode, GPU or CPU, which GPUs (every one of the
 /// `gpus` found by default), the context length and, for a server, the address. An empty answer takes the default in
@@ -4471,13 +4501,14 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
         Ok(write!(w, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n{cors}\r\n{b}", b.len(), cors = serve::cors(w))?)
     };
     // A malformed request gets a 400 (best effort: the client may be gone) and is still logged.
-    let serve::Request { method, path, host, auth, json, form, body, .. } = match q {
+    let serve::Request { method, path, host, auth, json, form, body, deadline, .. } = match q {
         Ok(q) => q,
         Err(err) => {
             let _ = send(&mut w, "400 Bad Request", json!({"error": {"message": format!("{err:#}"), "type": "invalid_request_error"}}));
             return Err(err);
         }
     };
+    let request_started = deadline - serve::REQUEST_TIME;
     let created = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?.as_secs();
     // Browsers can reach a loopback server: the Host check stops DNS rebinding, and requiring a JSON content type
     // makes a cross-site POST need a CORS preflight, which is answered only with `--cors-origin`.
@@ -4646,6 +4677,9 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                 if anth || req.stream || !req.tool_calls || req.tools.is_empty() || req.grammar.is_some() || matches!(r, Runner::Own(_)) {
                     return send(&mut w, "400 Bad Request", json!({"error": {"message": "compact-v1 currently requires a non-streaming /v1/chat/completions request, at least one tool, and a main-engine model", "type": "invalid_request_error"}}));
                 }
+                if req.compact_tool_retries > 0 && req.messages.iter().any(|m| !m.images.is_empty()) {
+                    return send(&mut w, "400 Bad Request", json!({"error": {"message": "compact-v1 repair currently does not support image input", "type": "invalid_request_error"}}));
+                }
                 // A compact response is a machine-parsed envelope, so do not mix a free-form reasoning block into it.
                 req.think = Some(false);
                 req.messages.insert(0, Msg::new("system", &rusting_strata::chat::compact_tool_directory(&req.tools)));
@@ -4760,6 +4794,9 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             };
             let n = room(e, ids.len(), req.max_tokens.unwrap_or(usize::MAX).min(s.max_tokens));
             if n == 0 { return send(&mut w, "400 Bad Request", json!({"error": {"message": serve::too_long(ids.len(), e.ctx), "type": "invalid_request_error"}})); }
+            if req.compact_tool_retries > 0 && Instant::now() >= deadline {
+                return send(&mut w, "504 Gateway Timeout", json!({"error": {"message": "request deadline exceeded before compact generation", "type": "server_error"}}));
+            }
             let id = format!("chatcmpl-{i}");
             let chunk = |delta: serde_json::Value, finish: Option<&str>| json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": name,
                 "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]});
@@ -4767,7 +4804,8 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             let tools = req.tool_calls && !req.tools.is_empty();
             let mut cached = 0;
             let mut k = 0;  // tokens decoded
-            let mut hold = Hold::new(tools, req.stop);
+            let stops = if req.compact_tool_retries > 0 { req.stop.clone() } else { std::mem::take(&mut req.stop) };
+            let mut hold = Hold::new(tools, stops);
             let mut streamed = Vec::new();  // the tool-call arguments a stream has sent
             // A prompt that ends in an open think block makes the reply start with reasoning, up to `</think>`.
             let think_open = prompt.trim_end().ends_with("<think>");
@@ -4807,6 +4845,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                     None => r.chat(tok, &prompt, &tpl.render(&req.messages[..n_hist], prompt_tools, req.think.unwrap_or(e.think_default), preserve, false), &system)?,
                 }))?;
                 (_, logits, cached) = (chat_ids, chat_logits, chat_cached);
+                if req.compact_tool_retries > 0 && Instant::now() >= deadline { anyhow::bail!("request deadline exceeded during compact prefill"); }
                 if let Runner::Slot(c) = &*r && let Some(t) = c.started { t0 = t; start(&mut busy); }
                 prefilled = true;
                 t1 = Instant::now();
@@ -4827,6 +4866,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                     // A client that left stops the reply (a stream notices on the next write; held text writes nothing).
                     k += 1;
                     if k % 16 == 0 && serve::gone(&w) { anyhow::bail!("client closed the connection"); }
+                    if req.compact_tool_retries > 0 && Instant::now() >= deadline { anyhow::bail!("request deadline exceeded during compact generation"); }
                     let t = hold.push(t);
                     if req.stream {
                         if !t.is_empty() {
@@ -4848,7 +4888,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             })();
             {
                 let mut st = s.stats.lock().unwrap();
-                if busy { st.busy -= 1; }
+                if busy && req.compact_tool_retries == 0 { st.busy -= 1; }
                 gpu_stats(r, &mut st);
             }
             let experts = match (h0, hits(r)) {
@@ -4859,10 +4899,12 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             let ms = |d: Duration| d.as_secs_f64() * 1e3;
             let mut last = serve::Last { at: created, model: name.into(), system_tokens: n_system, cached_tokens: cached,
                 prompt_tokens: ids.len(), completion_tokens: k, prefill_ms: ms(t1 - t0), decode_ms: ms(decoded), finish: String::new() };
+            let mut repair_attempts: Option<usize> = None;
             // The next request starts from the saved history state or from scratch. A stream that already started is just cut off.
             let (out, stop) = match res {
                 Ok(x) => x,
                 Err(err) => {
+                    if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
                     // Logged with the tokens decoded so far, which a client that left may have received.
                     let gone = serve::gone(&w);
                     last.finish = if gone { "cut" } else { "error" }.into();
@@ -4870,41 +4912,144 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                     if !prefilled { last.prefill_ms = 0.0; }
                     if prefilled || !gone { log(&last, &experts); }
                     if !req.stream && !gone {
-                        let sent = send(&mut w, "500 Internal Server Error", json!({"error": {"message": format!("{err:#}"), "type": "server_error"}}));
+                        let timeout = req.compact_tool_retries > 0 && (Instant::now() >= deadline || format!("{err:#}").contains("deadline exceeded"));
+                        let mut body = json!({"error": {"message": if timeout { "request deadline exceeded during compact generation".to_string() } else { format!("{err:#}") }, "type": "server_error"}});
+                        if req.compact_tool_protocol { body["repair_attempts"] = json!(0); }
+                        let sent = send(&mut w, if timeout { "504 Gateway Timeout" } else { "500 Internal Server Error" }, body);
                         serve::exit_if_gpu_dead(&err);
                         return sent;
                     }
                     return Err(err);
                 }
             };
+            last.completion_tokens = out.len();
             // A malformed call goes out as plain text. A reply that broke off inside a later call (max_tokens, a stop
             // string) or that went on past its calls keeps the calls that finished, which a stream already sent, and
             // drops the rest. One cut by max_tokens still says "length".
             let (full, compact_answer) = if req.compact_tool_protocol {
                 let user_text = req.messages.iter().rev().find(|m| m.role == "user").map_or("", |m| m.content.as_str());
-                match rusting_strata::chat::parse_compact_reply_for_user(&hold.text, &req.tools, user_text) {
-                    Ok(CompactReply::Answer(text)) => (None, Some(text)),
-                    Ok(CompactReply::Call { name, arguments }) => (Some((String::new(), vec![(name, arguments)])), None),
+                use rusting_strata::chat::{CompactAttempt, CompactReply};
+                let diagnostics = std::env::var_os("STRATA_COMPACT_DIAGNOSTICS").and_then(|v| v.into_string().ok())
+                    .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+                let reply = if req.compact_tool_retries == 0 {
+                    match rusting_strata::chat::parse_compact_reply_for_user(&hold.text, &req.tools, user_text) {
+                        Ok(reply) => { repair_attempts = Some(0); reply },
+                        Err(err) => {
+                            last.finish = "invalid_compact_protocol".into();
+                            if diagnostics { say!("compact-v1 rejected model output: {}", rusting_strata::chat::redacted_compact_output(&hold.text, &req.tools)); }
+                            let timings = llama_timings(&last);
+                            log(&last, &experts);
+                            s.stats.lock().unwrap().record(last);
+                            let mut body = json!({"error": {"message": format!("invalid compact-v1 model reply: {err:#}"), "type": "server_error"}, "timings": timings});
+                            body["repair_attempts"] = json!(0);
+                            return send(&mut w, "502 Bad Gateway", body);
+                        }
+                    }
+                } else {
+                    let initial = CompactAttempt { raw: hold.text.clone(), prompt_tokens: ids.len(), completion_tokens: out.len(), cached_tokens: cached,
+                        prefill_ms: ms(t1 - t0), decode_ms: ms(decoded) };
+                    let mut repair_metrics = Vec::new();
+                    let mut repair_messages: Option<Vec<Msg>> = None;
+                    let mut repair_sampler = smp.clone();
+                    let parsed = rusting_strata::chat::repair_compact_reply(initial, &req.tools, user_text, req.compact_tool_retries, |failure, previous| {
+                        anyhow::ensure!(Instant::now() < deadline, "request deadline exceeded during compact repair");
+                        let msgs = repair_messages.get_or_insert_with(|| req.messages.clone());
+                        if msgs.len() > req.messages.len() && msgs.last().is_some_and(|m| m.role == "system") { msgs.pop(); }
+                        msgs.push(Msg::new("assistant", previous));
+                        msgs.push(Msg::new("system", &failure.feedback()));
+                        let attempt = compact_repair_attempt(r, tok, tpl, msgs, &system, preserve, &req, e, &mut repair_sampler, &mut w, deadline, s)?;
+                        repair_metrics.push(attempt.clone());
+                        Ok(attempt)
+                    });
+                    for attempt in &repair_metrics {
+                        last.prompt_tokens += attempt.prompt_tokens; last.completion_tokens += attempt.completion_tokens;
+                        last.cached_tokens += attempt.cached_tokens; last.prefill_ms += attempt.prefill_ms; last.decode_ms += attempt.decode_ms;
+                    }
+                    match parsed {
+                    Ok(Ok(result)) => {
+                        repair_attempts = Some(result.attempts.len().saturating_sub(1));
+                        if diagnostics && req.compact_tool_retries > 0 {
+                            let first = result.first_failure.as_ref();
+                            let per_attempt: Vec<_> = result.attempts.iter().map(|a| json!({"prompt_tokens":a.prompt_tokens,"completion_tokens":a.completion_tokens,
+                                "cached_tokens":a.cached_tokens,"prefill_ms":a.prefill_ms,"decode_ms":a.decode_ms})).collect();
+                            let validation_error = first.map_or(serde_json::Value::Null, |failure| json!({
+                                "class": failure.class,
+                                "tool": failure.tool.as_deref(),
+                                "issues": failure.issues.iter().take(8).map(|issue| json!({
+                                    "path": issue.path, "code": issue.code,
+                                    "expected": if issue.code == "wrong_type" { Some(issue.expected.as_str()) } else { None }
+                                })).collect::<Vec<_>>()
+                            }));
+                            let first_proposal = result.attempts.first().map_or_else(String::new, |a|
+                                rusting_strata::chat::redacted_compact_output(&a.raw, &req.tools));
+                            let corrected_proposal = result.attempts.last().map_or_else(String::new, |a|
+                                rusting_strata::chat::redacted_compact_output(&a.raw, &req.tools));
+                            say!("compact-v1 repair: attempts={} repair_attempts={} repair_triggered={} initial_valid={} final_valid=true failure_class={} fields={:?} validation_error={} first_proposal={} corrected_proposal={} added_prompt_tokens={} added_completion_tokens={} added_cached_tokens={} elapsed_ms={} per_attempt={}",
+                                result.attempts.len(), result.attempts.len() - 1,
+                                result.attempts.len() > 1,
+                                result.attempts.len() == 1,
+                                first.map_or("none", |f| f.class.as_str()),
+                                first.map_or_else(Vec::new, |f| f.issues.iter().map(|i| i.path.as_str()).collect()),
+                                validation_error, first_proposal, corrected_proposal,
+                                result.attempts.iter().skip(1).map(|a| a.prompt_tokens).sum::<usize>(),
+                                result.attempts.iter().skip(1).map(|a| a.completion_tokens).sum::<usize>(),
+                                result.attempts.iter().skip(1).map(|a| a.cached_tokens).sum::<usize>(), request_started.elapsed().as_millis(),
+                                serde_json::Value::Array(per_attempt));
+                        }
+                        result.reply
+                    }
+                    Ok(Err(failure)) => {
+                        last.finish = format!("invalid_compact_protocol:{}", failure.class);
+                        if diagnostics {
+                            let initial_proposal = rusting_strata::chat::redacted_compact_output(&hold.text, &req.tools);
+                            let final_proposal = rusting_strata::chat::redacted_compact_output(repair_metrics.last().map_or(hold.text.as_str(), |a| a.raw.as_str()), &req.tools);
+                            let validation_error = json!({"class": failure.class, "tool": failure.tool.as_deref(),
+                                "issues": failure.issues.iter().take(8).map(|issue| json!({"path":issue.path,"code":issue.code,
+                                    "expected":if issue.code == "wrong_type" { Some(issue.expected.as_str()) } else { None }})).collect::<Vec<_>>()});
+                            say!("compact-v1 rejected model output: attempts_total={} repair_attempts={} initial_valid=false final_valid=false terminal_reason={} failure_class={} fields={:?} validation_error={} first_proposal={} final_proposal={} elapsed_ms={}",
+                                repair_metrics.len() + 1, repair_metrics.len(), failure.class, failure.class,
+                                failure.issues.iter().map(|i| &i.path).collect::<Vec<_>>(),
+                                validation_error, initial_proposal, final_proposal, request_started.elapsed().as_millis());
+                        }
+                        if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
+                        let timings = llama_timings(&last);
+                        log(&last, &experts);
+                        s.stats.lock().unwrap().record(last);
+                        let mut body = json!({"error": {"message": format!("invalid compact-v1 model reply: {}", failure.message), "type": "server_error"}, "timings": timings});
+                        body["repair_attempts"] = json!(repair_metrics.len());
+                        return send(&mut w, "502 Bad Gateway", body);
+                    }
                     Err(err) => {
-                        last.completion_tokens = out.len();
-                        last.finish = "invalid_compact_protocol".into();
-                        if std::env::var_os("STRATA_COMPACT_DIAGNOSTICS").and_then(|v| v.into_string().ok())
-                            .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true")) {
-                            say!("compact-v1 rejected model output: {}", rusting_strata::chat::redacted_compact_output(&hold.text, &req.tools));
+                        if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
+                        let timed_out = Instant::now() >= deadline || format!("{err:#}").contains("deadline exceeded");
+                        last.finish = if timed_out { "repair_timeout" } else { "repair_error" }.into();
+                        if diagnostics {
+                            say!("compact-v1 repair stopped: attempts_total={} repair_attempts={} initial_valid=false final_valid=false terminal_reason={} elapsed_ms={}",
+                                repair_metrics.len() + 1, repair_metrics.len(), if timed_out { "deadline" } else { "generation_error" },
+                                request_started.elapsed().as_millis());
                         }
                         let timings = llama_timings(&last);
                         log(&last, &experts);
                         s.stats.lock().unwrap().record(last);
-                        return send(&mut w, "502 Bad Gateway", json!({"error": {"message": format!("invalid compact-v1 model reply: {err:#}"), "type": "server_error"}, "timings": timings}));
+                        let status = if timed_out { "504 Gateway Timeout" } else { "500 Internal Server Error" };
+                        let mut body = json!({"error": {"message": if timed_out { "compact-v1 repair exceeded the request deadline" } else { "compact-v1 repair generation failed" }, "type": "server_error"}, "timings": timings});
+                        body["repair_attempts"] = json!(repair_metrics.len());
+                        return send(&mut w, status, body);
                     }
+                    }
+                };
+                if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
+                match reply {
+                    CompactReply::Answer(text) => (None, Some(text)),
+                    CompactReply::Call { name, arguments } => (Some((String::new(), vec![(name, arguments)])), None),
                 }
             } else { (if tools { tpl.parse_calls(&hold.text, &req.tools) } else { None }, None) };
             let whole = full.is_some();
             let calls = full.or_else(|| if req.compact_tool_protocol { None } else { tpl.finished_calls(&hold.text, &req.tools).filter(|_| tools) });
             let called = calls.is_some() && (whole || stop);
-            last.completion_tokens = out.len();
             last.finish = if called { "tool_calls" } else if stop { "stop" } else { "length" }.into();
             let timings = llama_timings(&last);
+            let (response_prompt_tokens, response_completion_tokens, response_cached_tokens) = (last.prompt_tokens, last.completion_tokens, last.cached_tokens);
             log(&last, &experts);
             s.stats.lock().unwrap().record(last);
             let calls_json = |(content, calls): &(String, Vec<(String, String)>), stream: bool| {
@@ -4949,8 +5094,8 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                 return sse(&mut w, json!({"type": "message_stop"}));
             }
             let finish = if called { "tool_calls" } else if stop { "stop" } else { "length" };
-            let usage = json!({"prompt_tokens": ids.len(), "completion_tokens": out.len(), "total_tokens": ids.len() + out.len(),
-                "prompt_tokens_details": {"cached_tokens": cached}});
+            let usage = json!({"prompt_tokens": response_prompt_tokens, "completion_tokens": response_completion_tokens, "total_tokens": response_prompt_tokens + response_completion_tokens,
+                "prompt_tokens_details": {"cached_tokens": response_cached_tokens}});
             if req.stream {
                 match &calls {
                     Some(c) => for d in call_deltas(&c.1, &mut streamed, i) { write!(w, "data: {}\n\n", chunk(json!({"tool_calls": [d]}), None))?; },
@@ -4970,8 +5115,10 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                     let (r, a) = split_think(think_open, compact_answer.as_deref().unwrap_or(&hold.text));
                     if r.is_empty() { json!({"role": "assistant", "content": a}) } else { json!({"role": "assistant", "content": a, "reasoning_content": r}) }
                 } };
-                send(&mut w, "200 OK", json!({"id": id, "object": "chat.completion", "created": created, "model": name,
-                    "choices": [{"index": 0, "message": message, "finish_reason": finish}], "usage": usage, "timings": timings}))
+                let mut body = json!({"id": id, "object": "chat.completion", "created": created, "model": name,
+                    "choices": [{"index": 0, "message": message, "finish_reason": finish}], "usage": usage, "timings": timings});
+                if let Some(count) = repair_attempts { body["repair_attempts"] = json!(count); }
+                send(&mut w, "200 OK", body)
             }
         }
         _ => send(&mut w, "404 Not Found", json!({"error": {"message": format!("no route {method} {path}"), "type": "not_found"}})),

@@ -7,6 +7,8 @@ use std::io::{BufRead, Read};
 use std::path::{Path, PathBuf};
 
 pub struct Request {
+    /// One overall deadline for request handling, including any opt-in compact repair attempts.
+    pub deadline: std::time::Instant,
     pub method: String,
     pub path: String,
     pub host: String,
@@ -28,6 +30,7 @@ pub struct Request {
 /// Reads one request, with a `Content-Length` or a chunked body (`Transfer-Encoding: chunked`, which wins when both
 /// are present). Headers are capped at 64 KiB and the body at 8 MiB.
 pub fn read_request(r: &mut impl BufRead) -> anyhow::Result<Request> {
+    let deadline = std::time::Instant::now() + REQUEST_TIME;
     let mut h = r.take(64 << 10);
     let mut line = String::new();
     h.read_line(&mut line)?;
@@ -91,7 +94,7 @@ pub fn read_request(r: &mut impl BufRead) -> anyhow::Result<Request> {
         r.by_ref().take(len as u64).read_to_end(&mut body)?;
         if body.len() != len { return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "body cut off").into()); }
     }
-    Ok(Request { method, path, host, auth, json, form, proxied, origin, cors_headers, body, queued: None })
+    Ok(Request { deadline, method, path, host, auth, json, form, proxied, origin, cors_headers, body, queued: None })
 }
 
 /// How long a whole request (headers and body) may take to arrive: an 8 MiB body still gets through at about 70 KB/s.
@@ -548,6 +551,8 @@ pub struct ChatRequest {
     pub tool_calls: bool,
     /// Opt-in compact-v1 tool directory and exact JSON call envelope.
     pub compact_tool_protocol: bool,
+    /// Additional same-model correction attempts for eligible compact-v1 validation failures.
+    pub compact_tool_retries: usize,
     pub max_tokens: Option<usize>,
     pub stream: bool,
     pub include_usage: bool,
@@ -603,6 +608,23 @@ pub fn chat_request(body: &[u8]) -> anyhow::Result<ChatRequest> {
         Value::Null => false,
         Value::String(s) if s == "compact-v1" => true,
         _ => bail!("x_strata_tool_protocol must be \"compact-v1\" when set"),
+    };
+    let compact_tool_retries = match &v["x_strata_tool_repair"] {
+        Value::Null => 0,
+        Value::Object(o) => {
+            if let Some(k) = o.keys().find(|k| !matches!(k.as_str(), "enabled" | "max_retries")) {
+                bail!("x_strata_tool_repair contains unsupported field {k:?}");
+            }
+            let enabled = o.get("enabled").and_then(Value::as_bool).context("x_strata_tool_repair.enabled must be a boolean")?;
+            let retries = match o.get("max_retries") {
+                None | Some(Value::Null) => 1,
+                Some(x) => x.as_u64().and_then(|n| usize::try_from(n).ok()).context("x_strata_tool_repair.max_retries must be 1 or 2")?,
+            };
+            if !(1..=2).contains(&retries) { bail!("x_strata_tool_repair.max_retries must be 1 or 2"); }
+            if enabled && !compact_tool_protocol { bail!("x_strata_tool_repair requires x_strata_tool_protocol=compact-v1"); }
+            if enabled { retries } else { 0 }
+        }
+        _ => bail!("x_strata_tool_repair must be an object when set"),
     };
     // Optional fields: absent or null means the default, anything else must be valid.
     let int = |k: &str, min: u64| match &v[k] {
@@ -664,7 +686,7 @@ pub fn chat_request(body: &[u8]) -> anyhow::Result<ChatRequest> {
             x => Some(x.as_u64().context("chat_template_kwargs.thinking_budget must be an integer >= 0")? as usize),
         },
     };
-    Ok(ChatRequest { messages, tools, tool_calls, compact_tool_protocol, max_tokens, stream: v["stream"].as_bool().unwrap_or(false), include_usage, think, reasoning_effort, thinking_budget,
+    Ok(ChatRequest { messages, tools, tool_calls, compact_tool_protocol, compact_tool_retries, max_tokens, stream: v["stream"].as_bool().unwrap_or(false), include_usage, think, reasoning_effort, thinking_budget,
         preserve_thinking: v["chat_template_kwargs"]["preserve_thinking"].as_bool(),
         temperature: num("temperature", |f| f >= 0.0, "a number >= 0")?, top_k: int("top_k", 0)?.map(|n| n as usize),
         top_p: num("top_p", |f| f > 0.0 && f <= 1.0, "a number in (0, 1]")?,

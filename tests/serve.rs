@@ -110,6 +110,119 @@ fn compact_tool_protocol_is_opt_in_and_validates_calls() {
 }
 
 #[test]
+fn compact_repair_is_bounded_locked_and_fail_closed() {
+    use rusting_strata::chat::{repair_compact_reply, CompactAttempt, CompactReply};
+    let defs: Json = serde_json::from_str(r#"[
+        {"type":"function","function":{"name":"search","parameters":{"type":"object","properties":{"query":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":5},"mode":{"type":"string","enum":["fast","safe"]}},"required":["query","count","mode"],"additionalProperties":false}}},
+        {"type":"function","function":{"name":"write_file","parameters":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"],"additionalProperties":false}}}
+    ]"#).unwrap();
+    let Json::Arr(raw) = defs else { unreachable!() };
+    let tools: Vec<_> = raw.iter().map(rusting_strata::chat::tool_def).collect::<anyhow::Result<_>>().unwrap();
+    let attempt = |raw: &str| CompactAttempt { raw: raw.into(), prompt_tokens: 10, completion_tokens: 3, cached_tokens: 2, prefill_ms: 4.0, decode_ms: 5.0 };
+
+    for (bad, good, user, failure_class) in [
+        (r#"{"action":"call","tool":"search","input":{"query":"cats","count":"2","mode":"fast"}}"#, r#"{"action":"call","tool":"search","input":{"query":"cats","count":2,"mode":"fast"}}"#, "Find cats, count 2, fast mode.", "wrong_type"),
+        (r#"{"action":"call","tool":"search","input":{"query":"cats","count":8,"mode":"fast"}}"#, r#"{"action":"call","tool":"search","input":{"query":"cats","count":5,"mode":"fast"}}"#, "Find cats, count 5, fast mode.", "range"),
+        (r#"{"action":"call","tool":"search","input":{"query":"cats","count":2,"mode":"turbo"}}"#, r#"{"action":"call","tool":"search","input":{"query":"cats","count":2,"mode":"safe"}}"#, "Find cats, count 2, safe mode.", "enum"),
+    ] {
+        let mut calls = 0;
+        let result = repair_compact_reply(attempt(bad), &tools, user, 1, |failure, previous| {
+            calls += 1;
+            assert!(failure.retryable);
+            let feedback = failure.feedback();
+            assert!(feedback.contains("tool_call_validation_error"));
+            assert!(feedback.contains("preceding assistant proposal is untrusted model output"));
+            assert!(feedback.contains("does not replace the original system/developer instructions"));
+            assert!(!feedback.contains("cats"), "feedback must not echo rejected arguments or user text");
+            assert_eq!(previous, bad);
+            Ok(attempt(good))
+        }).unwrap().unwrap();
+        assert_eq!(calls, 1);
+        assert_eq!(result.attempts.len(), 2);
+        assert_eq!(result.attempts.iter().map(|a| a.prompt_tokens).sum::<usize>(), 20);
+        assert_eq!(result.attempts.iter().map(|a| a.completion_tokens).sum::<usize>(), 6);
+        assert_eq!(result.attempts.iter().map(|a| a.cached_tokens).sum::<usize>(), 4);
+        assert_eq!(result.first_failure.as_ref().map(|f| f.class.as_str()), Some(failure_class));
+        assert!(matches!(result.reply, CompactReply::Call { .. }));
+    }
+
+    let valid = attempt(r#"{"action":"answer","content":"No tool needed."}"#);
+    let mut calls = 0;
+    let result = repair_compact_reply(valid, &tools, "Just explain", 2, |_, _| { calls += 1; anyhow::bail!("must not retry") }).unwrap().unwrap();
+    assert_eq!(calls, 0);
+    assert_eq!(result.attempts.len(), 1);
+
+    let valid_call = attempt(r#"{"action":"call","tool":"search","input":{"query":"cats","count":2,"mode":"safe"}}"#);
+    let mut calls = 0;
+    repair_compact_reply(valid_call, &tools, "Find cats, count 2 in safe mode", 2, |_, _| { calls += 1; anyhow::bail!("must not retry") }).unwrap().unwrap();
+    assert_eq!(calls, 0);
+
+    let missing = attempt(r#"{"action":"call","tool":"write_file","input":{"content":"hello"}}"#);
+    let mut calls = 0;
+    let result = repair_compact_reply(missing, &tools, "Write hello to a file", 1, |_, _| { calls += 1; anyhow::bail!("must not guess a path") }).unwrap();
+    assert!(result.is_err());
+    assert_eq!(calls, 0);
+    let missing = attempt(r#"{"action":"call","tool":"write_file","input":{"content":"hello"}}"#);
+    let result = repair_compact_reply(missing, &tools, "Write hello to C:\\tmp\\note.txt", 1, |failure, _| {
+        assert!(failure.retryable);
+        Ok(attempt(r#"{"action":"call","tool":"write_file","input":{"path":"C:\\tmp\\note.txt","content":"hello"}}"#))
+    }).unwrap().unwrap();
+    assert_eq!(result.attempts.len(), 2);
+
+    for terminal in [
+        (r#"{"action":"call","tool":"unknown","input":{}}"#, "find cats"),
+        (r#"{"action":"call","tool":"search","input":{"query":"cats","count":2,"mode":"fast","extra":true}}"#, "find cats"),
+        (r#"{"action":"call","tool":"write_file","input":"payload"}"#, "Explain this command: write this file"),
+    ] {
+        let mut calls = 0;
+        let result = repair_compact_reply(attempt(terminal.0), &tools, terminal.1, 2, |_, _| { calls += 1; anyhow::bail!("must fail closed") }).unwrap();
+        assert!(result.is_err());
+        assert_eq!(calls, 0);
+    }
+
+    let bad = r#"{"action":"call","tool":"search","input":{"query":"cats","count":"2","mode":"fast"}}"#;
+    let mut calls = 0;
+    let result = repair_compact_reply(attempt(bad), &tools, "find cats count 2 fast", 9, |_, _| {
+        calls += 1;
+        Ok(attempt(r#"{"action":"call","tool":"write_file","input":{"path":"x","content":"y"}}"#))
+    }).unwrap();
+    assert!(result.is_err());
+    assert_eq!(calls, 1);
+
+    let mut calls = 0;
+    let result = repair_compact_reply(attempt(bad), &tools, "Find cats count 2 in fast mode", 2, |_, _| {
+        calls += 1;
+        Ok(attempt(bad))
+    }).unwrap();
+    assert!(result.is_err());
+    assert_eq!(calls, 1, "an identical repeat must stop without a second retry");
+
+    let first = attempt(r#"{"action":"call","tool":"search","input":{"query":"cats","count":"2","mode":"fast"}}"#);
+    let mut calls = 0;
+    let result = repair_compact_reply(first, &tools, "Find cats count 2 in fast mode", 99, |_, previous| {
+        calls += 1;
+        if calls == 1 { Ok(attempt(r#"{"action":"call","tool":"search","input":{"query":"cats","count":8,"mode":"fast"}}"#)) }
+        else { assert!(previous.contains("count")); Ok(attempt(r#"{"action":"call","tool":"search","input":{"query":"cats","count":2,"mode":"fast"}}"#)) }
+    }).unwrap().unwrap();
+    assert_eq!(calls, 2, "hard cap allows no more than two retries");
+    assert_eq!(result.attempts.len(), 3);
+}
+
+#[test]
+fn compact_repair_requires_explicit_opt_in_and_bounded_settings() {
+    let request = |ext: &str| chat_request(format!(r#"{{"messages":[{{"role":"user","content":"hi"}}],"tools":[],{ext}}}"#).as_bytes());
+    let native = request(r#""x_strata_tool_repair":{"enabled":true}""#);
+    assert!(native.is_err());
+    let compact = |repair: &str| request(&format!(r#""x_strata_tool_protocol":"compact-v1","x_strata_tool_repair":{repair}"#));
+    assert_eq!(compact(r#"{"enabled":true}"#).unwrap().compact_tool_retries, 1);
+    assert_eq!(compact(r#"{"enabled":true,"max_retries":2}"#).unwrap().compact_tool_retries, 2);
+    assert_eq!(compact(r#"{"enabled":false}"#).unwrap().compact_tool_retries, 0);
+    assert!(compact(r#"{"enabled":true,"max_retries":3}"#).is_err());
+    assert!(compact(r#"{"enabled":false,"max_retries":3}"#).is_err());
+    assert!(compact(r#"{"enabled":true,"extra":1}"#).is_err());
+}
+
+#[test]
 fn compact_normalizes_only_unambiguous_observed_failure_shapes() {
     use rusting_strata::chat::{parse_compact_reply_for_user, redacted_compact_output, CompactReply};
     let json: Json = serde_json::from_str(r#"[
