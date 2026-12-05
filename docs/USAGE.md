@@ -347,8 +347,16 @@ other MCP clients use, and pass it with `--mcp <file>` (or `STRATA_MCP`; the def
   directory in the prompt and returns validated calls in the usual OpenAI `tool_calls` response. The harness still
   owns authorization and execution. This prototype supports non-streaming requests on the main-engine path only;
   `/v1/messages`, streamed requests, constrained-grammar requests and separate `Runner::Own` backends are rejected. It
-  forces thinking off so the model emits one parseable envelope. Unsupported JSON Schema keywords fail closed. There is no repair model, retry,
-  intent classifier or benchmark claim in this phase. Omit the extension field to return to native tools immediately.
+  forces thinking off so the model emits one parseable envelope. Unsupported JSON Schema keywords fail closed. By
+  default, validation failures remain terminal. Clients may explicitly enable one bounded, same-model correction
+  attempt by adding `"x_strata_tool_repair":{"enabled":true}` (or `"max_retries":2` for controlled experiments).
+  Repair is limited to known-tool schema validation failures that can be corrected without guessing user data; unknown
+  tools, extra fields, malformed/ambiguous envelopes, quoted requests and unsupported schemas remain terminal. The
+  corrected response is revalidated and returned as standard OpenAI `tool_calls`; RustingStrata never executes tools.
+  Repair shares the original request deadline and reports aggregate prompt/completion/cached-token usage and inference
+  timings. Streaming, images, `/v1/messages`, constrained grammars and separate `Runner::Own` backends are unsupported
+  for repair. `STRATA_COMPACT_DIAGNOSTICS=1` enables bounded redacted failure logs. Omit the repair field for the Phase
+  1 behavior, or omit the protocol field to return to native tools immediately.
 - Each reply carries `usage` and llama-server's `timings` block (`prompt_n`, `prompt_ms`, `prompt_per_second`,
   `predicted_n`, `predicted_ms`, `predicted_per_second`, `cache_n`), in the body or in the last chunk of a stream, on
   every model, so llama-swap shows the prefill and decode speed.

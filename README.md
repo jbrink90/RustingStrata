@@ -272,6 +272,22 @@ The compact protocol is explicitly opt-in through an extension to the OpenAI-com
 
 Without `x_strata_tool_protocol`, RustingStrata continues using its existing native tool-calling implementation.
 
+### Opt-in Phase 2 correction loop
+
+Clients may also request bounded same-model correction after a known, unambiguous schema validation failure:
+
+```json
+"x_strata_tool_repair": { "enabled": true }
+```
+
+This defaults to one retry; `"max_retries": 2` is available for controlled experiments and is the hard maximum. The
+feature applies only to compact-v1 on non-streaming main-engine text requests. It locks the initially selected allowed
+tool, sends narrow schema-derived feedback, then validates the corrected arguments against the original schema. Missing
+values are eligible only when a conservative check finds an explicit compatible value in the user's request. Unknown
+tools, extra fields, malformed or ambiguous envelopes, quoted commands and unsupported schemas remain terminal. No tool
+is executed by RustingStrata. Usage and inference timings include each completed attempt. Repair is disabled unless the
+request opts in; `STRATA_COMPACT_DIAGNOSTICS=1` enables bounded, redacted failure logging.
+
 Successful compact invocations return standard OpenAI-compatible `tool_calls` rather than exposing the experimental internal response format to downstream clients.
 
 ### Experimental Benchmark Results
