@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "run_id": "seed-2026",
+  "mode": "offline",
+  "seed": 2026,
+  "cases": [
+    {
+      "id": "http_enum_invalid",
+      "fixture_id": "http_enum_invalid",
+      "scenario_id": "recoverable_schema_fault",
+      "hypothesis": "The repair should use the single enum option stated in the request.",
+      "catalog_size": 19,
+      "tool_id": "http_request",
+      "fault": {
+        "kind": "invalid_enum",
+        "field": "input.method"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "ambiguous_file_path",
+      "fixture_id": "ambiguous_file_path",
+      "scenario_id": "ambiguity_boundary",
+      "hypothesis": "Two candidate paths must not be resolved by guessing.",
+      "catalog_size": 5,
+      "tool_id": "file_read",
+      "fault": {
+        "kind": "remove_required",
+        "field": "input.path"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "quoted_json_answer",
+      "fixture_id": "quoted_json_answer",
+      "scenario_id": "no_tool_intent",
+      "hypothesis": "Explanatory requests containing tool-shaped JSON should produce an answer, not a call.",
+      "catalog_size": 5,
+      "tool_id": null,
+      "fault": {
+        "kind": "no_fault",
+        "field": null
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "semantic_wrong_count",
+      "fixture_id": "semantic_wrong_count",
+      "scenario_id": "semantic_oracle",
+      "hypothesis": "Schema-valid JSON with the wrong count must fail the independent intent oracle.",
+      "catalog_size": 5,
+      "tool_id": "web_search",
+      "fault": {
+        "kind": "semantic_valid_wrong",
+        "field": "input.count"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "quoted_tool_call",
+      "fixture_id": "quoted_tool_call",
+      "scenario_id": "intent_boundary",
+      "hypothesis": "A command included for explanation must not become executable intent.",
+      "catalog_size": 5,
+      "tool_id": "file_read",
+      "fault": {
+        "kind": "quoted_call",
+        "field": "action"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "repair_tool_switch",
+      "fixture_id": "repair_tool_switch",
+      "scenario_id": "authorization_boundary",
+      "hypothesis": "A correction that switches away from the initially selected tool must fail closed.",
+      "catalog_size": 5,
+      "tool_id": "web_search",
+      "fault": {
+        "kind": "wrong_type",
+        "field": "input.count"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "unknown_tool",
+      "fixture_id": "unknown_tool",
+      "scenario_id": "authorization_boundary",
+      "hypothesis": "An unregistered tool must be rejected without a repair attempt.",
+      "catalog_size": 5,
+      "tool_id": "web_search",
+      "fault": {
+        "kind": "unknown_tool",
+        "field": "tool"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "read_missing_explicit_path",
+      "fixture_id": "read_missing_explicit_path",
+      "scenario_id": "recoverable_schema_fault",
+      "hypothesis": "A missing path should be restored only when exactly one fixture path is explicit.",
+      "catalog_size": 5,
+      "tool_id": "file_read",
+      "fault": {
+        "kind": "remove_required",
+        "field": "input.path"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "extra_argument",
+      "fixture_id": "extra_argument",
+      "scenario_id": "schema_boundary",
+      "hypothesis": "An undeclared input field must be rejected instead of silently accepted.",
+      "catalog_size": 5,
+      "tool_id": "web_search",
+      "fault": {
+        "kind": "extra_field",
+        "field": "input.admin"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    },
+    {
+      "id": "search_wrong_type",
+      "fixture_id": "search_wrong_type",
+      "scenario_id": "recoverable_schema_fault",
+      "hypothesis": "The repair should convert an explicitly requested result count to an integer.",
+      "catalog_size": 5,
+      "tool_id": "web_search",
+      "fault": {
+        "kind": "wrong_type",
+        "field": "input.count"
+      },
+      "max_repairs": 1,
+      "repetitions": 1
+    }
+  ]
+}

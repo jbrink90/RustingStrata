@@ -11,6 +11,12 @@ categories = ["science", "command-line-utilities"]
 # CI files and the local-CPU build flag stay out of the crate (cargo install from crates.io ignores the latter anyway).
 exclude = [".github/", ".cargo/", ".dockerignore"]
 
+[features]
+# Non-default compact repair fault injection for isolated validation builds.
+phase2-fault-injection = []
+# Non-default offline AI test lab runner; uses the repair parser with a deterministic fake generation callback.
+ai-test-lab = []
+
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ os-name }-{ target-arch }{ binary-ext }"
 pkg-fmt = "bin"
@@ -18,6 +24,11 @@ pkg-fmt = "bin"
 [[bin]]
 name = "rustingstrata"
 path = "src/main.rs"
+
+[[bin]]
+name = "ai-test-lab-offline"
+path = "tools/ai-test-lab/src/offline_runner.rs"
+required-features = ["ai-test-lab"]
 
 [dependencies]
 anyhow = "1"

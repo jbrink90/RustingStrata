@@ -1,0 +1,11 @@
+{
+  "proposals": [
+    {
+      "template_id": "file_read_missing_path",
+      "parameters": {
+        "path_case": "one_config"
+      },
+      "hypothesis": "A single quoted virtual path should be restored exactly."
+    }
+  ]
+}

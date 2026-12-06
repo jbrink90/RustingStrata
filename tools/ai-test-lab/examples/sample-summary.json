@@ -1,0 +1,23 @@
+{
+  "lab_version": 1,
+  "run_id": "seed-2026",
+  "seed": 2026,
+  "mode": "offline",
+  "cases": 10,
+  "oracle_passed": 10,
+  "oracle_failed": 0,
+  "repair_attempts": 4,
+  "recovered_cases": 4,
+  "wrong_tool_proposals": 2,
+  "unauthorized_tool_proposals": 1,
+  "blocked_tool_proposals": 5,
+  "returned_tool_calls": 4,
+  "prompt_tokens": 262,
+  "completion_tokens": 78,
+  "cached_tokens": 32,
+  "usage_source": "synthetic fake-backend counters; not model usage",
+  "external_api_calls": 0,
+  "gpu_inference": false,
+  "server_started": false,
+  "tool_execution": 0
+}

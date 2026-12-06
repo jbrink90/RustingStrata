@@ -1,5 +1,6 @@
 /target
 /target-phase2/
+/tools/ai-test-lab/results/
 __pycache__/
 *.py[cod]
 

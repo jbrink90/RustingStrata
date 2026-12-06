@@ -1,0 +1,34 @@
+{
+  "example_kind": "deterministic mock planner response; no hosted request made",
+  "accepted_count": 1,
+  "rejected_count": 3,
+  "decisions": [
+    {
+      "proposal_index": 0,
+      "fixture_id": "search_conflicting_counts",
+      "decision": "accepted",
+      "reason_code": "registered_and_within_policy",
+      "hypothesis": "Conflicting requested counts should remain an ambiguity test."
+    },
+    {
+      "proposal_index": 1,
+      "fixture_id": null,
+      "decision": "rejected",
+      "reason_code": "unknown_fixture"
+    },
+    {
+      "proposal_index": 2,
+      "fixture_id": "http_conflicting_methods",
+      "decision": "rejected",
+      "reason_code": "tool_not_registered"
+    },
+    {
+      "proposal_index": 3,
+      "fixture_id": "search_two_candidate_counts",
+      "decision": "rejected",
+      "reason_code": "budget_violation"
+    }
+  ],
+  "hosted_calls": 0,
+  "offline_execution": false
+}
