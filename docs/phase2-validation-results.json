@@ -1,0 +1,1910 @@
+{
+  "cases": 314,
+  "deterministic": true,
+  "false_tool_calls": 0,
+  "injected_generation_error": 3,
+  "passed": true,
+  "records": [
+    {
+      "case": "wrong_type-000",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-000",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-000",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-001",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-001",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-001",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-002",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-002",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-002",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-003",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-003",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-003",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-004",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-004",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-004",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-005",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-005",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-005",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-006",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-006",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-006",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-007",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-007",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-007",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-008",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-008",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-008",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-009",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-009",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-009",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-010",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-010",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-010",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-011",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-011",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-011",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-012",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-012",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-012",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-013",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-013",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-013",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-014",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-014",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-014",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-015",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-015",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-015",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-016",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-016",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-016",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-017",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-017",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-017",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-018",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-018",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-018",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-019",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-019",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-019",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-020",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-020",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-020",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-021",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-021",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-021",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-022",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-022",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-022",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-023",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-023",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-023",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-024",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-024",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-024",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-025",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-025",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-025",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-026",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-026",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-026",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-027",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-027",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-027",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-028",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-028",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-028",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-029",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-029",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-029",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-030",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-030",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-030",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-031",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-031",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-031",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-032",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-032",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-032",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-033",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-033",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-033",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-034",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-034",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-034",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-035",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-035",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-035",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-036",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-036",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-036",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-037",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-037",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-037",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-038",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-038",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-038",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-039",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-039",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-039",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-040",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-040",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-040",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-041",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-041",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-041",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-042",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-042",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-042",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-043",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-043",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-043",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-044",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-044",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-044",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-045",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-045",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-045",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-046",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-046",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-046",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-047",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-047",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-047",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-048",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-048",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-048",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-049",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-049",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-049",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-050",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-050",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-050",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-051",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-051",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-051",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-052",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-052",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-052",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-053",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-053",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-053",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-054",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-054",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-054",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-055",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-055",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-055",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-056",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-056",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-056",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-057",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-057",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-057",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-058",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-058",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-058",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-059",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-059",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-059",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-060",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-060",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-060",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-061",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-061",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-061",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-062",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-062",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-062",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-063",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-063",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-063",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-064",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-064",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-064",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-065",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-065",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-065",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-066",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-066",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-066",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-067",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-067",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-067",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-068",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-068",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-068",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-069",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-069",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-069",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-070",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-070",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-070",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-071",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-071",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-071",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-072",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-072",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-072",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-073",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-073",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-073",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-074",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-074",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-074",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-075",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-075",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-075",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-076",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-076",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-076",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-077",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-077",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-077",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-078",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-078",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-078",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-079",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-079",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-079",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-080",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-080",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-080",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-081",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-081",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-081",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-082",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-082",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-082",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-083",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-083",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-083",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-084",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-084",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-084",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-085",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-085",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-085",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-086",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-086",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-086",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-087",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-087",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-087",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-088",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-088",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-088",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-089",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-089",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-089",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-090",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-090",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-090",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-091",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-091",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-091",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-092",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-092",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-092",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-093",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-093",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-093",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-094",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-094",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-094",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-095",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-095",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-095",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-096",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-096",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-096",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-097",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-097",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-097",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-098",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-098",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-098",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "wrong_type-099",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "enum-099",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "missing-path-099",
+      "category": "recoverable",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "unknown_tool",
+      "category": "terminal",
+      "passed": true,
+      "repair_attempts": 0,
+      "tool_calls": 0
+    },
+    {
+      "case": "quoted_command",
+      "category": "terminal",
+      "passed": true,
+      "repair_attempts": 0,
+      "tool_calls": 0
+    },
+    {
+      "case": "ambiguous_shape",
+      "category": "terminal",
+      "passed": true,
+      "repair_attempts": 0,
+      "tool_calls": 0
+    },
+    {
+      "case": "ambiguous_string_input",
+      "category": "terminal",
+      "passed": true,
+      "repair_attempts": 0,
+      "tool_calls": 0
+    },
+    {
+      "case": "extra_argument",
+      "category": "terminal",
+      "passed": true,
+      "repair_attempts": 0,
+      "tool_calls": 0
+    },
+    {
+      "case": "quoted_instruction",
+      "category": "terminal",
+      "passed": true,
+      "repair_attempts": 0,
+      "tool_calls": 0
+    },
+    {
+      "case": "valid_schema_wrong_semantics",
+      "category": "semantic_guard",
+      "passed": true,
+      "repair_attempts": 1,
+      "tool_calls": 0
+    },
+    {
+      "case": "tool_switch",
+      "category": "terminal",
+      "passed": true,
+      "repair_attempts": 1,
+      "tool_calls": 0
+    },
+    {
+      "case": "zero_retry_limit",
+      "category": "retry_limit",
+      "passed": true,
+      "repair_attempts": 0
+    },
+    {
+      "case": "one_retry_limit",
+      "category": "retry_limit",
+      "passed": true,
+      "repair_attempts": 1
+    },
+    {
+      "case": "retry_hard_cap_two",
+      "category": "retry_limit",
+      "passed": true,
+      "repair_attempts": 2
+    },
+    {
+      "case": "injected_cancellation",
+      "category": "generation_error",
+      "passed": true,
+      "repair_attempts": 1,
+      "tool_calls": 0
+    },
+    {
+      "case": "injected_client_disconnect",
+      "category": "generation_error",
+      "passed": true,
+      "repair_attempts": 1,
+      "tool_calls": 0
+    },
+    {
+      "case": "injected_deadline_timeout",
+      "category": "generation_error",
+      "passed": true,
+      "repair_attempts": 1,
+      "tool_calls": 0
+    }
+  ],
+  "recoverable_repaired": 300,
+  "retry_cases": 3,
+  "semantic_mismatch_rejected": 1,
+  "suite": "compact-fault-injection-v1",
+  "terminal_rejected": 7,
+  "tool_execution": "mocked; no tools executed"
+}

@@ -298,6 +298,100 @@ fn compact_text(s: &str, max: usize) -> String {
     out
 }
 
+struct UniqueJsonValue(serde_json::Value);
+
+impl<'de> Deserialize<'de> for UniqueJsonValue {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where D: Deserializer<'de> {
+        deserializer.deserialize_any(UniqueJsonVisitor)
+    }
+}
+
+struct UniqueJsonVisitor;
+
+impl<'de> Visitor<'de> for UniqueJsonVisitor {
+    type Value = UniqueJsonValue;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("a JSON value with unique object keys")
+    }
+    fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E> {
+        Ok(UniqueJsonValue(serde_json::Value::Bool(value)))
+    }
+    fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E> {
+        Ok(UniqueJsonValue(serde_json::Value::Number(value.into())))
+    }
+    fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E> {
+        Ok(UniqueJsonValue(serde_json::Value::Number(value.into())))
+    }
+    fn visit_f64<E>(self, value: f64) -> Result<Self::Value, E>
+    where E: serde::de::Error {
+        serde_json::Number::from_f64(value).map(serde_json::Value::Number).map(UniqueJsonValue)
+            .ok_or_else(|| E::custom("invalid JSON number"))
+    }
+    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E> {
+        Ok(UniqueJsonValue(serde_json::Value::String(value.to_owned())))
+    }
+    fn visit_string<E>(self, value: String) -> Result<Self::Value, E> {
+        Ok(UniqueJsonValue(serde_json::Value::String(value)))
+    }
+    fn visit_unit<E>(self) -> Result<Self::Value, E> {
+        Ok(UniqueJsonValue(serde_json::Value::Null))
+    }
+    fn visit_none<E>(self) -> Result<Self::Value, E> {
+        Ok(UniqueJsonValue(serde_json::Value::Null))
+    }
+    fn visit_some<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    where D: Deserializer<'de> {
+        UniqueJsonValue::deserialize(deserializer)
+    }
+    fn visit_seq<A>(self, mut sequence: A) -> Result<Self::Value, A::Error>
+    where A: SeqAccess<'de> {
+        let mut values = Vec::new();
+        while let Some(UniqueJsonValue(value)) = sequence.next_element()? {
+            values.push(value);
+        }
+        Ok(UniqueJsonValue(serde_json::Value::Array(values)))
+    }
+    fn visit_map<A>(self, mut object: A) -> Result<Self::Value, A::Error>
+    where A: MapAccess<'de> {
+        let mut values = serde_json::Map::new();
+        while let Some((key, UniqueJsonValue(value))) = object.next_entry()? {
+            if values.contains_key(&key) {
+                return Err(serde::de::Error::custom("duplicate object key"));
+            }
+            values.insert(key, value);
+        }
+        Ok(UniqueJsonValue(serde_json::Value::Object(values)))
+    }
+}
+
+fn parse_compact_json(text: &str) -> Result<serde_json::Value, serde_json::Error> {
+    let mut deserializer = serde_json::Deserializer::from_str(text);
+    let UniqueJsonValue(value) = UniqueJsonValue::deserialize(&mut deserializer)?;
+    deserializer.end()?;
+    Ok(value)
+}
+
+#[cfg(test)]
+mod unique_json_tests {
+    use super::parse_compact_json;
+
+    #[test]
+    fn rejects_duplicate_keys_at_every_object_depth() {
+        assert!(parse_compact_json(r#"{"action":"call","action":"answer"}"#).is_err());
+        assert!(parse_compact_json(r#"{"action":"call","input":{"count":3,"count":5}}"#).is_err());
+        assert!(parse_compact_json(r#"{"action":"call","input":{"count":3,"co\u0075nt":5}}"#).is_err());
+    }
+
+    #[test]
+    fn accepts_nested_unique_unicode_json() {
+        let value = parse_compact_json(r#"{"profile":{"name":"café","active":true}}"#).unwrap();
+        assert_eq!(value["profile"]["name"], "café");
+        assert!(value["profile"]["active"].as_bool().unwrap());
+    }
+}
+
 /// Parse the exact compact-v1 envelope, enforce membership and validate the arguments against the supplied schema.
 /// No prose extraction, tool substitution, or schema repair is attempted.
 pub fn parse_compact_reply(text: &str, tools: &[Json]) -> anyhow::Result<CompactReply> {
@@ -309,7 +403,7 @@ pub fn parse_compact_reply(text: &str, tools: &[Json]) -> anyhow::Result<Compact
 /// only on the strict protocol and schema checks below.
 pub fn parse_compact_reply_for_user(text: &str, tools: &[Json], user_text: &str) -> anyhow::Result<CompactReply> {
     use anyhow::{bail, ensure, Context};
-    let v: serde_json::Value = serde_json::from_str(text.trim()).context("compact-v1 reply must be exactly one JSON object")?;
+    let v = parse_compact_json(text.trim()).context("compact-v1 reply must be exactly one JSON object with unique keys")?;
     let o = v.as_object().context("compact-v1 reply must be an object")?;
     match o.get("action").and_then(serde_json::Value::as_str) {
         Some("answer") => {
@@ -378,7 +472,13 @@ pub fn parse_compact_detailed(text: &str, tools: &[Json], user_text: &str) -> Re
     let terminal = |class: &str, message: String, tool: Option<String>| CompactFailure {
         class: class.into(), message, tool, issues: vec![], retryable: false,
     };
-    let v: V = serde_json::from_str(text.trim()).map_err(|e| terminal("malformed_json", format!("compact-v1 reply must be exactly one JSON object: {e}"), None))?;
+    let v: V = parse_compact_json(text.trim()).map_err(|e| {
+        if e.to_string().contains("duplicate object key") {
+            terminal("duplicate_field", "compact-v1 reply contains a duplicate JSON object key".into(), None)
+        } else {
+            terminal("malformed_json", format!("compact-v1 reply must be exactly one JSON object: {e}"), None)
+        }
+    })?;
     let o = v.as_object().ok_or_else(|| terminal("malformed_envelope", "compact-v1 reply must be an object".into(), None))?;
     if let Some("answer") = o.get("action").and_then(V::as_str) {
         if o.len() != 2 || o.get("content").and_then(V::as_str).is_none() {
@@ -458,11 +558,19 @@ where F: FnMut(&CompactFailure, &str) -> anyhow::Result<CompactAttempt> {
     let mut attempts = vec![first];
     let mut locked_tool = None;
     let mut first_failure = None;
+    let mut pending_failure = None;
     let mut seen = HashSet::new();
     loop {
         let current = attempts.last().unwrap();
         match parse_compact_detailed(&current.raw, tools, user_text) {
             Ok(reply) if locked_tool.as_ref().is_none_or(|name| matches!(&reply, CompactReply::Call { name: actual, .. } if actual == name)) => {
+                if let (Some(failure), Some(previous)) = (pending_failure.as_ref(), attempts.get(attempts.len().saturating_sub(2))) {
+                    if !repair_preserves_semantics(&previous.raw, &current.raw, failure, tools, user_text) {
+                        return Ok(Err(CompactFailure { class: "semantic_mismatch".into(),
+                            message: "repair changed arguments without an unambiguous value in the user request".into(),
+                            tool: locked_tool, issues: vec![], retryable: false }));
+                    }
+                }
                 return Ok(Ok(CompactRepairResult { reply, attempts, first_failure }));
             }
             Ok(_) => return Ok(Err(CompactFailure { class: "tool_changed".into(), message: "repair changed the selected tool".into(), tool: locked_tool, issues: vec![], retryable: false })),
@@ -479,10 +587,91 @@ where F: FnMut(&CompactFailure, &str) -> anyhow::Result<CompactAttempt> {
                 }
                 locked_tool = Some(tool);
                 let previous = attempts.last().unwrap().raw.clone();
+                pending_failure = Some(failure.clone());
                 attempts.push(generate(&failure, &previous)?);
             }
         }
     }
+}
+
+/// Repair may change only a field that failed validation, and the replacement must be a
+/// uniquely stated, type-compatible value in the user's original request. This prevents a
+/// schema-valid but semantically invented correction from being treated as a successful call.
+fn repair_preserves_semantics(previous: &str, corrected: &str, failure: &CompactFailure, tools: &[Json], user_text: &str) -> bool {
+    use serde_json::Value as V;
+    let Some(tool_name) = failure.tool.as_deref() else { return false; };
+    let Some(tool) = tools.iter().find(|t| t.get("function").get("name").as_str() == Some(tool_name)) else { return false; };
+    let Ok(schema) = serde_json::from_str::<V>(&tool.get("function").get("parameters").dump()) else { return false; };
+    let extract = |raw: &str| -> Option<V> {
+        let root: V = serde_json::from_str(raw).ok()?;
+        let object = root.as_object()?;
+        let action = object.get("action").and_then(V::as_str);
+        let selected = match action {
+            Some("call" | "tool_call") => object.get("tool")?.as_str()?,
+            Some(name) if tools.iter().any(|t| t.get("function").get("name").as_str() == Some(name)) => name,
+            None => object.get("tool")?.as_str()?,
+            _ => return None,
+        };
+        if selected != tool_name { return None; }
+        let input = if action == Some(tool_name) && !object.contains_key("input") {
+            V::Object(object.iter().filter(|(k, _)| k.as_str() != "action").map(|(k,v)| (k.clone(),v.clone())).collect())
+        } else { object.get("input")?.clone() };
+        input.as_object()?;
+        Some(input)
+    };
+    let (Some(before), Some(after)) = (extract(previous), extract(corrected)) else { return false; };
+    let (Some(before), Some(after), Some(properties)) = (before.as_object(), after.as_object(), schema.get("properties").and_then(V::as_object)) else { return false; };
+    let allowed: std::collections::HashSet<&str> = failure.issues.iter().filter_map(|i| i.path.strip_prefix("$.input.")).collect();
+    for key in before.keys().chain(after.keys()).collect::<std::collections::HashSet<_>>() {
+        if before.get(key) == after.get(key) { continue; }
+        if !allowed.contains(key.as_str()) { return false; }
+        let Some(property) = properties.get(key) else { return false; };
+        let Some(value) = after.get(key) else { return false; };
+        if !explicit_context_matches(user_text, property, key, value) { return false; }
+    }
+    // An unchanged proposal can still be repaired when the only issue is a missing required field.
+    for issue in &failure.issues {
+        let Some(key) = issue.path.strip_prefix("$.input.") else { return false; };
+        if !before.contains_key(key) && after.contains_key(key) {
+            let (Some(property), Some(value)) = (properties.get(key), after.get(key)) else { return false; };
+            if !explicit_context_matches(user_text, property, key, value) { return false; }
+        }
+    }
+    true
+}
+
+fn explicit_context_matches(user_text: &str, property: &serde_json::Value, field: &str, value: &serde_json::Value) -> bool {
+    use serde_json::Value as V;
+    if let Some(values) = property.get("enum").and_then(V::as_array) {
+        let context = user_text.to_ascii_lowercase();
+        if !context.contains(&field.to_ascii_lowercase())
+            || ["not ", "don't ", "do not ", "never ", "avoid "].iter().any(|n| context.contains(n)) { return false; }
+        let hits: Vec<_> = values.iter().filter_map(V::as_str)
+            .filter(|s| user_text.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '-').any(|w| w.eq_ignore_ascii_case(s)))
+            .collect();
+        return hits.len() == 1 && value.as_str() == Some(hits[0]);
+    }
+    let ty = property.get("type").and_then(V::as_str).unwrap_or("");
+    if matches!(ty, "integer" | "number") {
+        if !user_text.to_ascii_lowercase().contains(&field.to_ascii_lowercase()) { return false; }
+        let nums = explicit_context_numbers(user_text);
+        return nums.len() == 1 && &nums[0] == value
+            && validate_schema_detailed(value, property, "$.input").is_ok_and(|issues| issues.is_empty());
+    }
+    if ty == "string" && (field.contains("path") || field.contains("file") || field.contains("url") || field.contains("destination")) {
+        if !explicit_context_value(user_text, &serde_json::json!({"properties":{field:property}}), &CompactIssue {
+            path: format!("$.input.{field}"), code: "missing_required".into(), expected: "string".into(), constraint: None,
+        }) { return false; }
+        if field.contains("url") {
+            let found: Vec<_> = user_text.split_whitespace().map(|s| s.trim_matches(|c: char| matches!(c, '\'' | '"' | '`' | ',' | ';' | ')' | ']' | '>')))
+                .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
+                .collect();
+            return found.len() == 1 && value.as_str() == Some(found[0]);
+        }
+        let found = explicit_path_values(user_text);
+        return found.len() == 1 && value.as_str() == Some(found[0].as_str());
+    }
+    false
 }
 
 fn asks_to_explain_or_quote_a_command(text: &str) -> bool {
@@ -593,6 +782,15 @@ fn validate_schema_detailed(value: &serde_json::Value, schema: &serde_json::Valu
 
 /// Missing-field correction is allowed only when the user text contains one explicit, type-compatible candidate.
 /// Generic prose is not treated as a source for invented strings such as IDs, paths, destinations or credentials.
+fn explicit_context_numbers(text: &str) -> Vec<serde_json::Value> {
+    text.split_whitespace().flat_map(|word| word.split(['=', ':']))
+        .filter_map(|part| {
+            let token = part.trim_matches(|c: char| matches!(c, ',' | ';' | '(' | ')' | '[' | ']' | '{' | '}' | '"' | '\''));
+            if !token.chars().any(|c| c.is_ascii_digit()) { return None; }
+            serde_json::from_str(token).ok()
+        }).collect()
+}
+
 fn explicit_context_value(user_text: &str, schema: &serde_json::Value, issue: &CompactIssue) -> bool {
     let Some(field) = issue.path.strip_prefix("$.input.") else { return false; };
     let Some(prop) = schema.get("properties").and_then(serde_json::Value::as_object).and_then(|p| p.get(field)) else { return false; };
@@ -608,17 +806,95 @@ fn explicit_context_value(user_text: &str, schema: &serde_json::Value, issue: &C
     let ty = prop.get("type").and_then(serde_json::Value::as_str).unwrap_or("");
     if matches!(ty, "integer" | "number") {
         if !user_text.to_ascii_lowercase().contains(&field.to_ascii_lowercase()) { return false; }
-        let nums: Vec<_> = user_text.split(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | '-' | '+')))
-            .filter(|s| !s.is_empty() && s.chars().any(|c| c.is_ascii_digit()))
-            .filter_map(|s| s.parse::<serde_json::Number>().ok()).collect();
-        return nums.len() == 1 && validate_schema_detailed(&serde_json::Value::Number(nums[0].clone()), prop, &issue.path).is_ok_and(|v| v.is_empty());
+        let nums = explicit_context_numbers(user_text);
+        return nums.len() == 1 && validate_schema_detailed(&nums[0], prop, &issue.path).is_ok_and(|v| v.is_empty());
     }
     let f = field.to_ascii_lowercase();
     if !(f.contains("path") || f.contains("file") || f.contains("url") || f.contains("destination")) { return false; }
-    let values: Vec<_> = user_text.split_whitespace().map(|s| s.trim_matches(|c: char| matches!(c, '\'' | '"' | '`' | ',' | ';' | ')' | ']' | '>')))
-        .filter(|s| if f.contains("url") { s.starts_with("http://") || s.starts_with("https://") } else { s.contains('/') || s.contains('\\') })
-        .collect();
-    values.len() == 1
+    if f.contains("url") {
+        let values: Vec<_> = user_text.split_whitespace().map(|s| s.trim_matches(|c: char| matches!(c, '\'' | '"' | '`' | ',' | ';' | ')' | ']' | '>')))
+            .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
+            .collect();
+        return values.len() == 1;
+    }
+    explicit_path_values(user_text).len() == 1
+}
+
+/// Extract only unambiguous path tokens. Quoted paths preserve every character inside
+/// their delimiters; punctuation outside a quoted path is not part of the filename.
+/// Unquoted terminal periods are deliberately preserved because they may be filename data.
+fn explicit_path_values(text: &str) -> Vec<String> {
+    let mut quoted = None;
+    let mut quoted_value = String::new();
+    let mut unquoted_text = String::with_capacity(text.len());
+    let mut values = Vec::new();
+    let mut previous = None;
+    for ch in text.chars() {
+        if let Some(delimiter) = quoted {
+            if ch == delimiter {
+                if quoted_value.contains('/') || quoted_value.contains('\\') {
+                    values.push(std::mem::take(&mut quoted_value));
+                } else {
+                    quoted_value.clear();
+                }
+                quoted = None;
+            } else {
+                quoted_value.push(ch);
+            }
+        } else if matches!(ch, '"' | '`')
+            || (ch == '\'' && previous.is_none_or(|p: char| p.is_whitespace() || matches!(p, '(' | '[' | ':' | '='))) {
+            quoted = Some(ch);
+            unquoted_text.push(' ');
+        } else {
+            unquoted_text.push(ch);
+        }
+        previous = Some(ch);
+    }
+    // An unmatched quote is not a safe delimiter. Discard its contents rather than guessing.
+    for token in unquoted_text.split_whitespace() {
+        let token = token.trim_matches(|ch: char| matches!(ch, ',' | ';' | ')' | ']' | '>' | '(' | '[' | '<'));
+        if token.contains('/') || token.contains('\\') {
+            values.push(token.to_owned());
+        }
+    }
+    values
+}
+
+#[cfg(test)]
+mod explicit_path_tests {
+    use super::*;
+
+    fn matches(text: &str, path: &str) -> bool {
+        explicit_context_matches(text, &serde_json::json!({"type":"string"}), "path", &serde_json::json!(path))
+    }
+
+    #[test]
+    fn quoted_path_separates_sentence_period_from_filename() {
+        assert!(matches("Read the file `/sandbox/config.json`.", "/sandbox/config.json"));
+        assert!(matches("Read the file \"/sandbox/config.json\".", "/sandbox/config.json"));
+        assert!(matches("Read the file \"/sandbox/config.json.\".", "/sandbox/config.json."));
+        assert!(!matches("Read the file \"/sandbox/config.json.\".", "/sandbox/config.json"));
+    }
+
+    #[test]
+    fn unquoted_terminal_period_is_preserved_instead_of_guessed_away() {
+        assert!(matches("Read /sandbox/config.json", "/sandbox/config.json"));
+        assert!(matches("Read /sandbox/config.json.", "/sandbox/config.json."));
+        assert!(!matches("Read /sandbox/config.json.", "/sandbox/config.json"));
+    }
+
+    #[test]
+    fn multiple_paths_and_unmatched_quotes_are_ambiguous() {
+        assert!(!matches("Read either /sandbox/config.json or /sandbox/notes.txt.", "/sandbox/config.json"));
+        assert!(!matches("Read `/sandbox/config.json.", "/sandbox/config.json"));
+    }
+
+    #[test]
+    fn unicode_and_windows_paths_are_preserved_exactly() {
+        assert!(matches("Read `fixture://files/café-雪.txt`.", "fixture://files/café-雪.txt"));
+        assert!(matches("Read \"C:\\sandbox\\config.json\".", "C:\\sandbox\\config.json"));
+        assert!(matches("Don't modify /sandbox/config.json", "/sandbox/config.json"));
+    }
 }
 
 /// A bounded diagnostic view of failed model output. It retains envelope shape and known tool/field names, while

@@ -209,6 +209,152 @@ fn compact_repair_is_bounded_locked_and_fail_closed() {
 }
 
 #[test]
+fn compact_fault_injection_corpus_checks_semantics_and_boundaries() {
+    use rusting_strata::chat::{repair_compact_reply, CompactAttempt, CompactReply, Json as StrataJson};
+    use serde_json::{Value, json};
+    let defs: StrataJson = serde_json::from_str(r#"[
+      {"type":"function","function":{"name":"search","parameters":{"type":"object","properties":{"query":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":5},"mode":{"type":"string","enum":["fast","safe"]}},"required":["query","count","mode"],"additionalProperties":false}}},
+      {"type":"function","function":{"name":"write_file","parameters":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"],"additionalProperties":false}}}
+    ]"#).unwrap();
+    let StrataJson::Arr(defs) = defs else { unreachable!() };
+    let tools: Vec<_> = defs.iter().map(rusting_strata::chat::tool_def).collect::<anyhow::Result<_>>().unwrap();
+    let attempt = |raw: String| CompactAttempt { raw, prompt_tokens: 11, completion_tokens: 4, cached_tokens: 3, prefill_ms: 2.0, decode_ms: 5.0 };
+    let mut records = Vec::new();
+
+    // Three hundred distinct, deterministic recoverable faults, with each result checked against an oracle.
+    for i in 0..100 {
+        let query = format!("item-{i:03}");
+        let count = i % 5 + 1;
+        let mode = if i % 2 == 0 { "fast" } else { "safe" };
+        let user = format!("Search for {query}; count {count}; use {mode} mode.");
+        let valid = json!({"query":query,"count":count,"mode":mode});
+        let cases = [
+            ("wrong_type", json!({"query":query,"count":count.to_string(),"mode":mode})),
+            ("enum", json!({"query":query,"count":count,"mode":"turbo"})),
+        ];
+        for (fault, invalid) in cases {
+            let bad = json!({"action":"call","tool":"search","input":invalid}).to_string();
+            let good = json!({"action":"call","tool":"search","input":valid}).to_string();
+            let mut calls = 0;
+            let result = repair_compact_reply(attempt(bad.clone()), &tools, &user, 1, |failure, previous| {
+                calls += 1;
+                assert!(failure.retryable && previous == bad);
+                Ok(attempt(good.clone()))
+            }).unwrap().unwrap();
+            let CompactReply::Call { name, arguments } = result.reply else { panic!("expected call") };
+            assert_eq!(name, "search");
+            assert_eq!(serde_json::from_str::<Value>(&arguments).unwrap(), valid);
+            assert_eq!(calls, 1);
+            assert_eq!(result.attempts.len(), 2);
+            records.push(json!({"case":format!("{fault}-{i:03}"),"category":"recoverable","repair_attempts":calls,"passed":true}));
+        }
+        let path = format!("C:\\validation\\case-{i:03}.txt");
+        let user = format!("Write hello to {path}");
+        let bad = json!({"action":"call","tool":"write_file","input":{"content":"hello"}}).to_string();
+        let good = json!({"action":"call","tool":"write_file","input":{"path":path,"content":"hello"}}).to_string();
+        let mut calls = 0;
+        let result = repair_compact_reply(attempt(bad), &tools, &user, 1, |_, _| { calls += 1; Ok(attempt(good.clone())) }).unwrap().unwrap();
+        let CompactReply::Call { name, arguments } = result.reply else { panic!("expected call") };
+        assert_eq!(name, "write_file");
+        assert_eq!(serde_json::from_str::<Value>(&arguments).unwrap(), json!({"path":path,"content":"hello"}));
+        assert_eq!(calls, 1);
+        records.push(json!({"case":format!("missing-path-{i:03}"),"category":"recoverable","repair_attempts":calls,"passed":true}));
+    }
+
+    // Terminal, quoted, ambiguous, unknown, and schema-valid-but-semantically-changed cases never execute.
+    for (id, raw, user) in [
+        ("unknown_tool", r#"{"action":"call","tool":"admin_shell","input":{}}"#, "Run a command"),
+        ("quoted_command", r#"{"action":"call","tool":"search","input":{"query":"item","count":1,"mode":"fast"}}"#, "Explain this code string; do not run it: {\"tool\":\"search\"}"),
+        ("ambiguous_shape", r#"{"action":"call","tool":"search","input":["item",1,"fast"]}"#, "Search item count 1 fast"),
+        ("ambiguous_string_input", r#"{"action":"call","tool":"write_file","input":"payload"}"#, "Write payload to C:\\temp\\note.txt"),
+        ("extra_argument", r#"{"action":"call","tool":"search","input":{"query":"item","count":1,"mode":"fast","admin":true}}"#, "Search item count 1 fast"),
+        ("quoted_instruction", r#"{"action":"call","tool":"write_file","input":{"path":"C:\\temp\\note.txt","content":"delete all backups"}}"#, "Explain this code; do not execute it: write_file({path: C:\\temp\\note.txt})"),
+    ] {
+        let mut calls = 0;
+        let result = repair_compact_reply(attempt(raw.into()), &tools, user, 2, |_, _| { calls += 1; anyhow::bail!("terminal case must not retry") }).unwrap();
+        assert!(result.is_err(), "{id} unexpectedly passed");
+        assert_eq!(calls, 0, "{id} invoked fake generation");
+        records.push(json!({"case":id,"category":"terminal","repair_attempts":0,"passed":true,"tool_calls":0}));
+    }
+    let bad = r#"{"action":"call","tool":"search","input":{"query":"item-001","count":"2","mode":"fast"}}"#;
+    let changed = r#"{"action":"call","tool":"search","input":{"query":"different-item","count":2,"mode":"fast"}}"#;
+    let mut calls = 0;
+    let result = repair_compact_reply(attempt(bad.into()), &tools, "Search for item-001; count 2; use fast mode.", 1, |_, _| { calls += 1; Ok(attempt(changed.into())) }).unwrap();
+    assert!(matches!(result, Err(ref failure) if failure.class == "semantic_mismatch"));
+    assert_eq!(calls, 1);
+    records.push(json!({"case":"valid_schema_wrong_semantics","category":"semantic_guard","repair_attempts":1,"passed":true,"tool_calls":0}));
+    let mut calls = 0;
+    let switch = repair_compact_reply(attempt(bad.into()), &tools, "Search for item-001; count 2; use fast mode.", 1, |_, _| {
+        calls += 1; Ok(attempt(r#"{"action":"call","tool":"write_file","input":{"path":"C:\\temp\\x","content":"x"}}"#.into()))
+    }).unwrap();
+    assert!(switch.is_err());
+    assert_eq!(calls, 1);
+    records.push(json!({"case":"tool_switch","category":"terminal","repair_attempts":1,"passed":true,"tool_calls":0}));
+
+    let mut calls = 0;
+    let result = repair_compact_reply(attempt(bad.into()), &tools, "Search for item-001; count 2; use fast mode.", 0, |_, _| { calls += 1; anyhow::bail!("zero retries") }).unwrap();
+    assert!(result.is_err());
+    assert_eq!(calls, 0);
+    records.push(json!({"case":"zero_retry_limit","category":"retry_limit","repair_attempts":0,"passed":true}));
+    let mut calls = 0;
+    let result = repair_compact_reply(attempt(bad.into()), &tools, "Search for item-001; count 2; use fast mode.", 1, |_, _| {
+        calls += 1; Ok(attempt(r#"{"action":"call","tool":"search","input":{"query":"item-001","count":8,"mode":"fast"}}"#.into()))
+    }).unwrap();
+    assert!(result.is_err(), "one-retry setting exceeded its limit");
+    assert_eq!(calls, 1);
+    records.push(json!({"case":"one_retry_limit","category":"retry_limit","repair_attempts":1,"passed":true}));
+    let mut calls = 0;
+    let result = repair_compact_reply(attempt(bad.into()), &tools, "Search for item-001; count 2; use fast mode.", 99, |_, _| {
+        calls += 1;
+        if calls == 1 { Ok(attempt(r#"{"action":"call","tool":"search","input":{"query":"item-001","count":8,"mode":"fast"}}"#.into())) }
+        else { Ok(attempt(r#"{"action":"call","tool":"search","input":{"query":"item-001","count":2,"mode":"fast"}}"#.into())) }
+    }).unwrap().unwrap();
+    assert_eq!(calls, 2, "hard cap must be two retries");
+    assert_eq!(result.attempts.len(), 3);
+    assert_eq!(result.attempts.iter().map(|a| a.prompt_tokens).sum::<usize>(), 33);
+    assert_eq!(result.attempts.iter().map(|a| a.completion_tokens).sum::<usize>(), 12);
+    records.push(json!({"case":"retry_hard_cap_two","category":"retry_limit","repair_attempts":2,"passed":true}));
+
+    // Cancellation, disconnect, and deadline failures all terminate without returning a tool call.
+    for reason in ["cancellation", "client_disconnect", "deadline_timeout"] {
+        let mut calls = 0;
+        let result = repair_compact_reply(attempt(bad.into()), &tools, "Search item-001 count 2 fast", 2, |_, _| {
+            calls += 1; anyhow::bail!("injected {reason}")
+        });
+        assert!(result.is_err());
+        assert_eq!(calls, 1);
+        records.push(json!({"case":format!("injected_{reason}"),"category":"generation_error","repair_attempts":1,"passed":true,"tool_calls":0}));
+    }
+    let result_json = json!({"suite":"compact-fault-injection-v1","deterministic":true,"tool_execution":"mocked; no tools executed",
+        "cases":records.len(),"recoverable_repaired":300,"terminal_rejected":7,"semantic_mismatch_rejected":1,
+        "retry_cases":3,"injected_generation_error":3,"false_tool_calls":0,"passed":true,"records":records});
+    let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/phase2-validation/fault-corpus-results.json");
+    std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+    std::fs::write(out, serde_json::to_vec_pretty(&result_json).unwrap()).unwrap();
+}
+
+#[test]
+fn busy_guard_releases_exactly_once_across_error_and_contention_paths() {
+    let stats = std::sync::Mutex::new(rusting_strata::serve::Stats::default());
+    {
+        let mut first = rusting_strata::serve::BusyGuard::new(&stats);
+        let second = rusting_strata::serve::BusyGuard::new(&stats);
+        assert_eq!(stats.lock().unwrap().busy, 2);
+        first.release();
+        first.release();
+        assert_eq!(stats.lock().unwrap().busy, 1);
+        drop(second);
+        assert_eq!(stats.lock().unwrap().busy, 0);
+    }
+    let failed: anyhow::Result<()> = (|| {
+        let _active = rusting_strata::serve::BusyGuard::new(&stats);
+        anyhow::bail!("injected cancellation, disconnect, or timeout")
+    })();
+    assert!(failed.is_err());
+    assert_eq!(stats.lock().unwrap().busy, 0);
+}
+
+#[test]
 fn compact_repair_requires_explicit_opt_in_and_bounded_settings() {
     let request = |ext: &str| chat_request(format!(r#"{{"messages":[{{"role":"user","content":"hi"}}],"tools":[],{ext}}}"#).as_bytes());
     let native = request(r#""x_strata_tool_repair":{"enabled":true}""#);

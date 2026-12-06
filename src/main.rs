@@ -15,6 +15,50 @@ use serde_json::json;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::{collections::BTreeMap, net::{TcpListener, TcpStream}, sync::atomic::Ordering::Relaxed, path::{Path, PathBuf}, time::{Duration, Instant, SystemTime}};
 
+#[cfg(feature = "phase2-fault-injection")]
+static PHASE2_FAULT_PLAN_INDEX: AtomicUsize = AtomicUsize::new(0);
+
+/// Mutations used only by an explicitly feature-enabled validation build. The normal release build has no injector
+/// path; the validation build requires a local environment plan and an actual proposal for the expected allowed tool.
+#[cfg(feature = "phase2-fault-injection")]
+fn phase2_inject_compact_fault(raw: &str, tools: &[rusting_strata::chat::Json], user_text: &str, fault: &str) -> Option<(String, &'static str, String)> {
+    use serde_json::Value;
+    let mut value: Value = serde_json::from_str(raw).ok()?;
+    let object = value.as_object_mut()?;
+    let action = object.get("action").and_then(Value::as_str).map(str::to_owned);
+    let tool = match action.as_deref() {
+        Some("call" | "tool_call") => object.get("tool").and_then(Value::as_str)?.to_owned(),
+        Some(name) if tools.iter().any(|t| t.get("function").get("name").as_str() == Some(name)) => name.to_owned(),
+        None => object.get("tool").and_then(Value::as_str)?.to_owned(),
+        _ => return None,
+    };
+    if !tools.iter().any(|t| t.get("function").get("name").as_str() == Some(tool.as_str())) { return None; }
+    let input = if action.as_deref() == Some(tool.as_str()) && !object.contains_key("input") {
+        object
+    } else {
+        object.get_mut("input")?.as_object_mut()?
+    };
+    let (field, applied) = match (fault, tool.as_str()) {
+        ("wrong_type", "web_search") => {
+            let count = input.get("count").and_then(Value::as_i64)
+                .or_else(|| user_text.split_whitespace().collect::<Vec<_>>().windows(2)
+                    .find(|pair| pair[0].eq_ignore_ascii_case("count"))?.get(1)?.trim_matches(|c: char| !c.is_ascii_digit()).parse().ok())?;
+            input.insert("count".into(), Value::String(count.to_string()));
+            ("count", "web_search.input.count")
+        }
+        ("enum", "http_request") => {
+            input.insert("method".into(), Value::String("DELETE".into()));
+            ("method", "http_request.input.method")
+        }
+        ("missing_required", "file_read") => {
+            if input.remove("path").is_none() { return None; }
+            ("path", "file_read.input.path")
+        }
+        _ => return None,
+    };
+    Some((serde_json::to_string(&value).ok()?, field, applied.into()))
+}
+
 #[derive(Parser)]
 #[command(name = "rustingstrata", version, about = "Rust inference engine for Qwen3.5/3.6-family GGUF models")]
 struct Cli {
@@ -4815,14 +4859,8 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             let (mut t0, mut t1) = (Instant::now(), Instant::now());
             // Under `--parallel` a request is busy (and its prefill timed) from when the model takes it, not while it
             // waits for a slot.
-            let mut busy = false;
-            let start = |busy: &mut bool| {
-                let mut st = s.stats.lock().unwrap();
-                if st.busy == 0 { st.live_tokens = 0; }
-                st.busy += 1;
-                *busy = true;
-            };
-            if !matches!(r, Runner::Slot(_)) { start(&mut busy); }
+            let mut busy: Option<serve::BusyGuard<'_>> = None;
+            if !matches!(r, Runner::Slot(_)) { busy = Some(serve::BusyGuard::new(&s.stats)); }
             // Whether the prompt reached the model: a client that left while it waited in the queue is not logged.
             let mut prefilled = false;
             let res = (|| -> anyhow::Result<(Vec<u32>, bool)> {
@@ -4846,7 +4884,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                 }))?;
                 (_, logits, cached) = (chat_ids, chat_logits, chat_cached);
                 if req.compact_tool_retries > 0 && Instant::now() >= deadline { anyhow::bail!("request deadline exceeded during compact prefill"); }
-                if let Runner::Slot(c) = &*r && let Some(t) = c.started { t0 = t; start(&mut busy); }
+                if let Runner::Slot(c) = &*r && let Some(t) = c.started { t0 = t; busy = Some(serve::BusyGuard::new(&s.stats)); }
                 prefilled = true;
                 t1 = Instant::now();
                 if serve::gone(&w) { anyhow::bail!("client closed the connection"); }
@@ -4888,9 +4926,9 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             })();
             {
                 let mut st = s.stats.lock().unwrap();
-                if busy && req.compact_tool_retries == 0 { st.busy -= 1; }
                 gpu_stats(r, &mut st);
             }
+            if req.compact_tool_retries == 0 { busy.take(); }
             let experts = match (h0, hits(r)) {
                 (Some((h0, m0)), Some((h1, m1))) if h1 + m1 > h0 + m0 => format!(", expert hit rate {:.1}%", 100.0 * (h1 - h0) as f64 / (h1 + m1 - h0 - m0) as f64),
                 _ => String::new(),
@@ -4904,7 +4942,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
             let (out, stop) = match res {
                 Ok(x) => x,
                 Err(err) => {
-                    if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
+                    busy.take();
                     // Logged with the tokens decoded so far, which a client that left may have received.
                     let gone = serve::gone(&w);
                     last.finish = if gone { "cut" } else { "error" }.into();
@@ -4931,6 +4969,26 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                 use rusting_strata::chat::{CompactAttempt, CompactReply};
                 let diagnostics = std::env::var_os("STRATA_COMPACT_DIAGNOSTICS").and_then(|v| v.into_string().ok())
                     .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+                #[cfg(feature = "phase2-fault-injection")]
+                let mut initial_compact_raw = hold.text.clone();
+                #[cfg(not(feature = "phase2-fault-injection"))]
+                let initial_compact_raw = hold.text.clone();
+                #[cfg(feature = "phase2-fault-injection")]
+                if req.compact_tool_retries > 0 {
+                    let configured_plan = std::env::var("STRATA_PHASE2_FAULT_PLAN").ok();
+                    let legacy_single = std::env::var("STRATA_PHASE2_FAULT_INJECT").is_ok_and(|v| v == "web_search_count_type_once");
+                    let plan_index = PHASE2_FAULT_PLAN_INDEX.fetch_add(1, Relaxed);
+                    let fault = configured_plan.as_deref().and_then(|p| p.split(',').map(str::trim).nth(plan_index))
+                        .or_else(|| if legacy_single && plan_index == 0 { Some("wrong_type") } else { None });
+                    if let Some(fault) = fault {
+                        if let Some((injected, field, target)) = phase2_inject_compact_fault(&hold.text, &req.tools, user_text, fault) {
+                            initial_compact_raw = injected;
+                            say!("compact-v1 validation injector: variation={} kind={} field={} applied={}", plan_index + 1, fault, field, target);
+                        } else {
+                            say!("compact-v1 validation injector: variation={} kind={} skipped (proposal did not match expected allowed tool/field)", plan_index + 1, fault);
+                        }
+                    }
+                }
                 let reply = if req.compact_tool_retries == 0 {
                     match rusting_strata::chat::parse_compact_reply_for_user(&hold.text, &req.tools, user_text) {
                         Ok(reply) => { repair_attempts = Some(0); reply },
@@ -4946,7 +5004,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                         }
                     }
                 } else {
-                    let initial = CompactAttempt { raw: hold.text.clone(), prompt_tokens: ids.len(), completion_tokens: out.len(), cached_tokens: cached,
+                    let initial = CompactAttempt { raw: initial_compact_raw.clone(), prompt_tokens: ids.len(), completion_tokens: out.len(), cached_tokens: cached,
                         prefill_ms: ms(t1 - t0), decode_ms: ms(decoded) };
                     let mut repair_metrics = Vec::new();
                     let mut repair_messages: Option<Vec<Msg>> = None;
@@ -5011,7 +5069,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                                 failure.issues.iter().map(|i| &i.path).collect::<Vec<_>>(),
                                 validation_error, initial_proposal, final_proposal, request_started.elapsed().as_millis());
                         }
-                        if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
+                        busy.take();
                         let timings = llama_timings(&last);
                         log(&last, &experts);
                         s.stats.lock().unwrap().record(last);
@@ -5020,7 +5078,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                         return send(&mut w, "502 Bad Gateway", body);
                     }
                     Err(err) => {
-                        if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
+                        busy.take();
                         let timed_out = Instant::now() >= deadline || format!("{err:#}").contains("deadline exceeded");
                         last.finish = if timed_out { "repair_timeout" } else { "repair_error" }.into();
                         if diagnostics {
@@ -5038,7 +5096,7 @@ fn handle(mut w: TcpStream, q: anyhow::Result<serve::Request>, l: Option<&mut Lo
                     }
                     }
                 };
-                if busy && req.compact_tool_retries > 0 { s.stats.lock().unwrap().busy -= 1; }
+                busy.take();
                 match reply {
                     CompactReply::Answer(text) => (None, Some(text)),
                     CompactReply::Call { name, arguments } => (Some((String::new(), vec![(name, arguments)])), None),

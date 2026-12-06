@@ -754,6 +754,35 @@ pub struct Stats {
     pub recent: std::collections::VecDeque<Last>,
 }
 
+/// Owns one active inference slot. Drop releases it on every return path, including disconnect and timeout errors.
+pub struct BusyGuard<'a> {
+    stats: &'a std::sync::Mutex<Stats>,
+    active: bool,
+}
+
+impl<'a> BusyGuard<'a> {
+    pub fn new(stats: &'a std::sync::Mutex<Stats>) -> Self {
+        {
+            let mut s = stats.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if s.busy == 0 { s.live_tokens = 0; }
+            s.busy += 1;
+        }
+        Self { stats, active: true }
+    }
+
+    pub fn release(&mut self) {
+        if self.active {
+            let mut s = self.stats.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            s.busy = s.busy.saturating_sub(1);
+            self.active = false;
+        }
+    }
+}
+
+impl Drop for BusyGuard<'_> {
+    fn drop(&mut self) { self.release(); }
+}
+
 /// One answered chat request.
 #[derive(Clone, Default, serde::Serialize)]
 pub struct Last {
