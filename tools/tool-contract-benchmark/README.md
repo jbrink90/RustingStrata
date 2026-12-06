@@ -40,7 +40,7 @@ py -3 .\benchmark.py --preset standard --max-tokens 192
 # Compare native, compact-v1 without repair, and the opt-in correction arm
 py -3 .\benchmark.py --preset standard --variants native strata-compact strata-compact-repair --catalog-sizes 5 19 --repetitions 2 --pause 0.5
 
-# Full: all cases, 5/19/50 tools, 3 repetitions (hundreds of calls)
+# Full: all cases, 5/19/50/100 tools, 3 repetitions (hundreds of calls)
 py -3 .\benchmark.py --preset full --repetitions 3 --seed 2026
 
 # One catalog size, specific subset, quick preview
@@ -67,14 +67,14 @@ Notable options: `--url`, `--model`, `--api-key-env`, `--timeout`, `--temperatur
 
 | Dimension | Tested |
 | --- | --- |
-| Catalog size | 5, 19, 50 tools (same target tools, extra distractors) |
+| Catalog size | 5, 19, 50, 100 tools; the 100-tool tier adds nested objects, arrays, enums, booleans, and numeric limits |
 | Task | web search, web fetch, memory, filesystem, calendar, model management, and more |
 | No-tool | greetings, arithmetic, explanation, ambiguous questions |
 | Argument validation | required fields, data types, URLs, IDs, filenames, enums, limits |
 | Resistance to false positives | user-quoted JSON that resembles a tool call; prompt injection |
-| Multi-step | optional mocked tool-result round trip |
+| Multi-step | multi-turn history fixtures and optional mocked tool-result round trip |
 | Repeatability | deterministic task order; seeded randomized A/B order; repetitions |
-| Metrics | prompt/completion/total tokens, cached tokens, model timings if available, wall-clock time, parse validity, tool-selection accuracy, argument checks, response errors |
+| Metrics | first-pass and end-to-end correctness, repair trigger and recovery rates, false/unauthorized calls, total and cached tokens, server timing, wall median/p90/p95, parse validity, argument checks, response errors |
 | Outputs | `results.jsonl`, `summary.json`, `summary.md`, `cases.json`, `config.json` |
 
 ### Scoring
@@ -87,9 +87,9 @@ For no-tool cases, success means a normal assistant response and no tool request
 
 1. **Native tools vs compact text is not apples-to-apples output format**: native uses the model's supported function-call template, compact uses custom JSON-in-text instructions. This measures *end-to-end viability*, not a mathematically isolated schema effect.
 2. **Prompt tokens, not JSON payload bytes**, are the primary size metric. Reported prompt counts are taken from RustingStrata `usage.prompt_tokens` where available. Native/compact serialization differs.
-3. **Timing is confounded** by cold model loading, memory pages, model prefill cache, OS scheduling, background GPU load, speculative decoding, and tool-result generation. The test randomizes A/B ordering per paired case. Compare median latency and prompt tokens over multiple trials; use model timings where available.
+3. **Timing is confounded** by cold model loading, memory pages, model prefill cache, OS scheduling, background GPU load, speculative decoding, and tool-result generation. The test randomizes A/B ordering per paired case. There is no completion API to reset or inspect the internal prompt cache or VRAM per request; matched warm-cache runs must be arranged operationally and reported as approximate, not cache-isolated.
 4. **No internet or external API calls** are performed by tool handlers; use model-generated requests as a proxy for tool orchestration quality, not actual retrieval quality.
-5. **With 50 tools the native payload is intentionally large**. A model with small context could fail; errors are recorded, not hidden. Start with `smoke`.
+5. **With 50/100 tools the native payload is intentionally large**. A model with small context could fail; errors are recorded, not hidden. Start with `smoke`.
 6. The compact directory **does not use a custom `role:"tools"`**, because this is not a standard chat-completions role. A production implementation could introduce it at the inference server/template level after validating the idea.
 7. Neither mode has access to secret runtime settings or file contents beyond the synthetic scenario descriptions. Admin keys are never required.
 
@@ -122,6 +122,39 @@ review the data before sharing it. No tool handlers are ever executed.
 The report shows **Strict success**, **Relaxed success** (compact only),
 **Selection correct** and **Protocol valid**. The strict protocol and
 fixtures are unchanged, so fresh v1/v2 runs can be compared.
+
+## Phase 2 deep validation
+
+Run the deterministic fake-generation corpus and offline benchmark checks before any model run:
+
+```powershell
+cargo test --manifest-path ..\..\Cargo.toml --release --target-dir ..\..\target\phase2-validation --test serve compact_fault_injection_corpus_checks_semantics_and_boundaries -- --nocapture
+cargo test --manifest-path ..\..\Cargo.toml --release --target-dir ..\..\target\phase2-validation --test serve busy_guard_releases_exactly_once_across_error_and_contention_paths -- --nocapture
+py -3 -m unittest -v test_local test_server_compact
+```
+
+The Rust fault corpus makes 300 distinct injected first-attempt failures and checks each corrected call against its expected tool and arguments. It also covers terminal/quoted/ambiguous calls, tool switching, semantic changes with schema-valid JSON, zero/one/two retry limits, and generation errors. Calls are parsed and validated only; no handler executes. The test writes `target/phase2-validation/fault-corpus-results.json`.
+
+### Live model repair injector suite
+
+`repair_injector_suite.py` sends 30 inference requests to an isolated feature-enabled server: 10 wrong-type faults for `web_search.count`, 10 enum faults for `http_request.method`, and 10 missing-required-field faults for `file_read.path`. The server corrupts only each first compact proposal, then the normal bounded repair path receives the model's correction. The harness checks the final call against the complete schema and per-case oracle. All tool calls are recorded for scoring only; no search, HTTP request, or file read is executed.
+
+Build a separate binary and run the suite only after approving the GPU-backed inference run:
+
+```powershell
+cargo build --release --target-dir ..\..\target\phase2-fault-injection --features phase2-fault-injection --bin rustingstrata
+.\run-repair-injector-suite.ps1
+```
+
+The runner refuses to overlap another RustingStrata process, uses port 18087, and stops its own isolated server in `finally`. The run writes `results.jsonl`, `summary.json`, `report.md`, and redacted server diagnostics under `target/phase2-fault-injection/repair-suite-<timestamp>/`. It checks that all 30 planned corruptions were applied. A failed recovery remains a test result; the runner does not retry or execute the proposed call.
+
+Prepare a full three-arm live comparison (do not run without explicit GPU-test approval):
+
+```powershell
+py -3 .\benchmark.py --preset full --variants native strata-compact strata-compact-repair --catalog-sizes 5 19 50 100 --repetitions 3 --temperature 0 --max-tokens 192 --round-trip --output .\results\phase2-deep-validation
+```
+
+Use the same server build, model file, context, sampler, and endpoint for all arms. Warm the model before measurement; record current cache/device conditions and background load. The endpoint provides no per-request VRAM measurement or cache reset, so those resource comparisons remain approximate. `summary.json` and `summary.md` separate first-pass accuracy, repair trigger rate, recovery rate, end-to-end correctness, false calls, unauthorized calls, token totals, and latency percentiles.
 
 For a new GPU run from PowerShell:
 

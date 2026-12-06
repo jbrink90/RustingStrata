@@ -8,7 +8,8 @@ class FixturesTest(unittest.TestCase):
         self.assertEqual(len(get_tools(5)),5)
         self.assertEqual(len(get_tools(19)),19)
         self.assertEqual(len(get_tools(50)),50)
-        self.assertEqual(len(set(t.name for t in TOOLS)),50)
+        self.assertEqual(len(get_tools(100)),100)
+        self.assertEqual(len(set(t.name for t in TOOLS)),100)
         self.assertEqual(len(set(c.id for c in CASES)),len(CASES))
     def test_cases_eligible(self):
         for c in CASES:
@@ -21,6 +22,15 @@ class FixturesTest(unittest.TestCase):
         self.assertNotIn('tools',t)
         self.assertIn('web_search',t['messages'][0]['content'])
         self.assertNotIn('STRATA_API_KEY',str(n))
+    def test_multiturn_and_large_schema_catalog(self):
+        case=next(c for c in CASES if c.id=='history_web_followup')
+        request=make_request('native',get_tools(19),case.prompt,'local-agent',0,128,history=case.history)
+        self.assertEqual([m['role'] for m in request['messages']],['system','user','assistant','user'])
+        self.assertEqual(len(get_tools(100)[53].props['profile']['properties']),2)
+        self.assertEqual(len(get_tools(100)[54].props['labels']['items']['enum']),3)
+        nested=next(t for t in get_tools(100) if t.name=='create_profile_053')
+        self.assertEqual(check_args(nested,{'profile':{'name':'Ada','active':True}}),[])
+        self.assertTrue(check_args(nested,{'profile':{'active':'yes'}}))
     def test_validation(self):
         t=get_tools(5)[0]
         self.assertEqual(check_args(t,{'query':'cats','count':3}),[])
@@ -85,5 +95,9 @@ class FixturesTest(unittest.TestCase):
         s=summarize(rows,{'catalog_sizes':[5]})
         self.assertEqual(s['median_paired_savings_pct'],40)
         self.assertEqual(s['paired_calls'],1)
+        g=s['groups'][0]
+        self.assertIn('p95_wall_ms',g)
+        self.assertIn('repair_trigger_rate_pct',g)
+        self.assertEqual(g['false_tool_calls'],0)
 
 if __name__=='__main__':unittest.main()

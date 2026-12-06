@@ -1,7 +1,8 @@
 """Regression checks for the RustingStrata server-side compact opt-in benchmark arm."""
 import unittest
 import json
-from benchmark import make_request, parse_output, repair_attempt_count, summarize
+from unittest.mock import patch
+from benchmark import make_request, parse_output, repair_attempt_count, run_round_trip, summarize
 from fixtures import get_tools
 
 class StrataCompactTest(unittest.TestCase):
@@ -38,4 +39,20 @@ class StrataCompactTest(unittest.TestCase):
         self.assertEqual(repair_attempt_count('strata-compact-repair', {'repair_attempts': 0}), 0)
         self.assertEqual(repair_attempt_count('strata-compact-repair', {'repair_attempts': 1}), 1)
         self.assertIsNone(repair_attempt_count('strata-compact-repair', {}))
+    def test_compact_round_trip_keeps_tool_calls_enabled(self):
+        tools=get_tools(5)
+        parsed={'kind':'tool','tool':'web_search','input':{'query':'cats'},'tool_call_id':'call_abc',
+                'raw':{'role':'assistant','content':None,'tool_calls':[{'id':'call_abc','type':'function','function':{'name':'web_search','arguments':'{"query":"cats"}'}}]}}
+        for variant in ('strata-compact','strata-compact-repair'):
+            request=make_request(variant,tools,'Search for cats','local-agent',0,128)
+            payload={'choices':[{'message':{'content':'{"action":"answer","content":"This was simulated."}'}}],
+                     'usage':{'prompt_tokens':20,'completion_tokens':8,'total_tokens':28}}
+            with patch('benchmark.call_server',return_value=(payload,25,None)) as call:
+                result=run_round_trip(variant,parsed,request,'http://127.0.0.1:1/v1/chat/completions',None,10,128)
+            followup=call.call_args.args[1]
+            self.assertEqual(followup['tool_choice'],'auto')
+            self.assertEqual(followup['x_strata_tool_protocol'],'compact-v1')
+            self.assertEqual(followup['messages'][-1]['role'],'tool')
+            self.assertTrue(result['responded'])
+            self.assertTrue(result['acknowledges_simulation'])
 if __name__=='__main__': unittest.main()

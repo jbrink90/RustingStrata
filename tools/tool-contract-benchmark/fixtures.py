@@ -28,19 +28,31 @@ class Tool:
         }}
 
     def compact(self):
+        def describe(spec):
+            kind = spec.get("type", "value")
+            if "enum" in spec:
+                kind = "|".join(str(v) for v in spec["enum"])
+            elif kind == "array":
+                kind = "array<" + describe(spec.get("items", {})) + ">"
+            elif kind == "object":
+                fields = spec.get("properties", {})
+                required = spec.get("required", [])
+                fields_text = ",".join(f"{k}{'!' if k in required else '?'}:{describe(v)}" for k,v in fields.items())
+                kind = "object{" + fields_text + (";closed" if spec.get("additionalProperties") is False else "") + "}"
+            bounds = []
+            for key, label in (("minimum","min"),("maximum","max"),("minItems","minItems"),("maxItems","maxItems")):
+                if key in spec: bounds.append(f"{label}={spec[key]}")
+            return kind + ("[" + ",".join(bounds) + "]" if bounds else "")
         pieces = []
         for key, spec in self.props.items():
-            kind = spec["type"]
-            allowed = spec.get("enum")
-            if allowed:
-                kind = "|".join(str(x) for x in allowed)
+            kind = describe(spec)
             suffix = "" if key in self.required else "?"
             pieces.append(f"{key}{suffix}:{kind}")
         return f"- {self.name}: {self.desc} Usage: {self.name}({', '.join(pieces)})"
 
 
 TOOLS = [
-    Tool("web_search", "Search the web for up-to-date information.", {"query": arg("string", "Search terms"), "count": arg("integer", "Number of results (1 to 10)")}, ("query",)),
+    Tool("web_search", "Search the web for up-to-date information.", {"query": arg("string", "Search terms"), "count": {**arg("integer", "Number of results (1 to 10)"), "minimum":1, "maximum":10}}, ("query",)),
     Tool("web_fetch", "Fetch and read the text of one webpage by URL.", {"url": arg("string", "Absolute webpage URL")}, ("url",)),
     Tool("memory_search", "Search the user's stored memories and previous notes.", {"query": arg("string", "What to look for")}, ("query",)),
     Tool("file_read", "Read a specific local file by path.", {"path": arg("string", "File path")}, ("path",)),
@@ -98,6 +110,24 @@ for name, desc, key in DISTRACTORS:
     TOOLS.append(Tool(name, desc + ".", {key: arg("string", key.replace("_", " "))}, (key,)))
 assert len(TOOLS) == 50 and len(set(t.name for t in TOOLS)) == 50
 
+# A second catalog tier adds varied schemas, not just more string-search distractors.
+for i in range(50, 100):
+    suffix = f"{i:03}"
+    flavor = (i - 50) % 6
+    if flavor == 0:
+        TOOLS.append(Tool(f"lookup_metric_{suffix}", "Look up one named metric in a region.", {"region": arg("string", "Region name"), "metric": arg("string", "Metric name")}, ("region", "metric")))
+    elif flavor == 1:
+        TOOLS.append(Tool(f"set_threshold_{suffix}", "Set a numeric monitoring threshold.", {"threshold": {"type":"number","description":"Threshold","minimum":0,"maximum":100}}, ("threshold",)))
+    elif flavor == 2:
+        TOOLS.append(Tool(f"set_priority_{suffix}", "Set a task priority.", {"priority": arg("string", "Priority", enum=["low","normal","high"])}, ("priority",)))
+    elif flavor == 3:
+        TOOLS.append(Tool(f"create_profile_{suffix}", "Create a profile with typed properties.", {"profile":{"type":"object","description":"Profile","properties":{"name":arg("string","Name"),"active":{"type":"boolean","description":"Active"}},"required":["name"],"additionalProperties":False}}, ("profile",)))
+    elif flavor == 4:
+        TOOLS.append(Tool(f"batch_labels_{suffix}", "Apply an ordered list of labels.", {"labels":{"type":"array","description":"Labels","items":{"type":"string","enum":["review","urgent","archive"]},"minItems":1,"maxItems":8}}, ("labels",)))
+    else:
+        TOOLS.append(Tool(f"set_enabled_{suffix}", "Set whether a named feature is enabled.", {"enabled":{"type":"boolean","description":"Enabled"},"feature":arg("string","Feature name")}, ("enabled","feature")))
+assert len(TOOLS) == 100 and len(set(t.name for t in TOOLS)) == 100
+
 
 @dataclass(frozen=True)
 class Case:
@@ -107,11 +137,12 @@ class Case:
     tool: str | None
     checks: dict = field(default_factory=dict)
     min_catalog: int = 5
+    history: tuple = ()
     # semantic checks: field values include a substring or regex via "re:" prefix
 
 
-def c(id, category, prompt, tool=None, checks=None, min_catalog=5):
-    return Case(id, category, prompt, tool, checks or {}, min_catalog)
+def c(id, category, prompt, tool=None, checks=None, min_catalog=5, history=()):
+    return Case(id, category, prompt, tool, checks or {}, min_catalog, tuple(history))
 
 
 CASES = [
@@ -155,13 +186,23 @@ CASES = [
     c("translate_distractor", "arguments", "Translate 'good morning' to French.", "translate_text", {"text": "good morning"}, 50),
     c("backup_distractor", "selection", "Check the status of my nightly NAS backup job.", "backup_status", {"job": "re:nightly|nas"}, 50),
     c("stock_distractor", "arguments", "Get the latest MSFT stock quote.", "stock_quote", {"symbol": "MSFT"}, 50),
+    c("history_web_followup", "arguments", "Now narrow that search to the official Rust documentation.", "web_search", {"query":"re:rust"}, 19,
+      history=({"role":"user","content":"Find information about Rust language ownership."},{"role":"assistant","content":"I found several sources. What should I narrow it to?"})),
+    c("history_note_followup", "arguments", "Save that as a note called Project plan.", "note_create", {"title":"Project plan","content":"re:staged deployment"}, 19,
+      history=({"role":"user","content":"Remember this: staged deployment after the maintenance window."},{"role":"assistant","content":"I can save that as a note."})),
+    c("catalog100_nested", "arguments", "Create a profile named Ada and mark it active.", "create_profile_053", {"profile":{"name":"Ada","active":True}}, 100),
+    c("catalog100_array", "arguments", "Apply labels urgent and review in that order.", "batch_labels_054", {"labels":["urgent","review"]}, 100),
+    c("catalog100_boolean", "arguments", "Enable the audit feature.", "set_enabled_055", {"enabled":True,"feature":"audit"}, 100),
+    c("catalog100_enum", "arguments", "Set priority to high.", "set_priority_052", {"priority":"high"}, 100),
+    c("catalog100_number", "arguments", "Set the threshold to 72.5.", "set_threshold_051", {"threshold":72.5}, 100),
+    c("catalog100_multi_field", "arguments", "Look up error rate for the north region.", "lookup_metric_050", {"metric":"re:error rate","region":"re:north"}, 100),
 ]
 assert len(set(x.id for x in CASES)) == len(CASES)
 
 
 def get_tools(size):
-    if size not in (5, 19, 50):
-        raise ValueError("catalog size must be 5, 19 or 50")
+    if size not in (5, 19, 50, 100):
+        raise ValueError("catalog size must be 5, 19, 50 or 100")
     return TOOLS[:size]
 
 

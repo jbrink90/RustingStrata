@@ -31,9 +31,11 @@ def json_dump(o):
 
 
 def make_request(variant: str, tools: list[Tool], prompt: str, model: str, temp: float, max_tokens: int,
-                 messages_override=None):
+                 messages_override=None, history=()):
+    def conversation(system):
+        return [{"role":"system","content":system}, *[dict(m) for m in history], {"role":"user","content":prompt}]
     if variant in ('native', 'strata-compact', 'strata-compact-repair'):
-        messages = messages_override or [{"role": "system", "content": NATIVE_RULES}, {"role": "user", "content": prompt}]
+        messages = messages_override or conversation(NATIVE_RULES)
         request = {"model": model, "stream": False, "temperature": temp, "max_tokens": max_tokens,
                    "tool_choice": "auto", "messages": messages, "tools": [t.native() for t in tools]}
         if variant in ("strata-compact", "strata-compact-repair"):
@@ -44,7 +46,7 @@ def make_request(variant: str, tools: list[Tool], prompt: str, model: str, temp:
     if variant == 'compact':
         directory = "\n".join(t.compact() for t in tools)
         system = COMPACT_RULES + "\n\nAvailable tool directory:\n" + directory
-        messages = messages_override or [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+        messages = messages_override or conversation(system)
         return {"model": model, "stream": False, "temperature": temp, "max_tokens": max_tokens,
                 "messages": messages}
     raise ValueError(variant)
@@ -164,30 +166,34 @@ def decision_metrics(case: Case, parsed: dict, tools: list[Tool]):
 def check_args(t: Tool, args):
     if not isinstance(args, dict):
         return ['arguments must be a JSON object']
-    errors = []
-    for key in t.required:
-        if key not in args:
-            errors.append(f'missing {key}')
-    for key, value in args.items():
-        if key not in t.props:
-            errors.append(f'unknown field {key}')
-            continue
-        spec = t.props[key]
-        kind = spec['type']
+    def validate(spec, value, path):
+        kind, errors = spec['type'], []
         ok = ((kind == 'string' and isinstance(value, str)) or
               (kind == 'integer' and type(value) is int) or
               (kind == 'number' and type(value) in (int, float)) or
-              (kind == 'boolean' and type(value) is bool))
-        if not ok:
-            errors.append(f'{key} must be {kind}')
-            continue
-        if 'enum' in spec and value not in spec['enum']:
-            errors.append(f'{key} must be one of {spec["enum"]}')
-        if key == 'count' and not (1 <= value <= 10):
-            errors.append('count must be 1..10')
-        if kind == 'string' and not value.strip():
-            errors.append(f'{key} must not be empty')
-    return errors
+              (kind == 'boolean' and type(value) is bool) or
+              (kind == 'object' and isinstance(value, dict)) or
+              (kind == 'array' and isinstance(value, list)))
+        if not ok: return [f'{path} must be {kind}']
+        if 'enum' in spec and value not in spec['enum']: errors.append(f'{path} must be one of {spec["enum"]}')
+        for bound in ('minimum','maximum','minItems','maxItems','minLength','maxLength'):
+            if bound not in spec: continue
+            actual = len(value) if bound.endswith('Items') or bound.endswith('Length') else value
+            valid = actual >= spec[bound] if bound.startswith('min') else actual <= spec[bound]
+            if not valid: errors.append(f'{path} violates {bound}')
+        if kind == 'string' and not value.strip(): errors.append(f'{path} must not be empty')
+        if kind == 'object':
+            props = spec.get('properties', {})
+            for key in spec.get('required', []):
+                if key not in value: errors.append(f'{path} missing {key}')
+            for key, child in value.items():
+                if key not in props:
+                    if spec.get('additionalProperties') is False: errors.append(f'{path} unknown field {key}')
+                else: errors.extend(validate(props[key], child, f'{path}.{key}'))
+        if kind == 'array' and 'items' in spec:
+            for i, child in enumerate(value): errors.extend(validate(spec['items'], child, f'{path}[{i}]'))
+        return errors
+    return validate({'type':'object','properties':t.props,'required':list(t.required),'additionalProperties':False}, args, 'input')
 
 
 def semantic_checks(case: Case, args: dict):
@@ -297,7 +303,7 @@ def run_round_trip(variant, parsed, request, url, api_key, timeout, max_tokens):
     second['messages'] = messages
     second['max_tokens'] = max_tokens
     # Discourage a second tool call; still score it if it happens.
-    if variant in ('native','strata-compact','strata-compact-repair'):
+    if variant == 'native':
         second['tool_choice'] = 'none'
     payload, elapsed_ms, error = call_server(url, second, api_key, timeout)
     if error:
@@ -319,18 +325,30 @@ def run_round_trip(variant, parsed, request, url, api_key, timeout, max_tokens):
 
 def run_one(case, variant, size, rep, args, key):
     tools = get_tools(size)
-    request = make_request(variant, tools, case.prompt, args.model, args.temperature, args.max_tokens)
+    request = make_request(variant, tools, case.prompt, args.model, args.temperature, args.max_tokens, history=case.history)
     record = {'case': case.id, 'category': case.category, 'variant': variant, 'catalog_size': size,
               'repetition': rep, 'expected_tool': case.tool, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(),
               'request_bytes': len(json_dump(request).encode('utf-8'))}
     payload, elapsed_ms, error = call_server(args.url, request, key, args.timeout)
     record['elapsed_ms'] = round(elapsed_ms, 2)
     if error:
+        attempts = repair_attempt_count(variant, payload)
         record.update({'passed': False, 'errors': [error], 'response_error': True,
-                       'repair_attempts': repair_attempt_count(variant, payload)})
+                       'repair_attempts': attempts, 'first_pass_passed': False,
+                       'repair_triggered': bool(isinstance(attempts,int) and attempts > 0),
+                       'recovered': False, 'false_tool_call': False,
+                       'unauthorized_tool': False})
         return record
     parsed = parse_output(variant, payload)
     result = evaluate(case, parsed, tools)
+    attempts = repair_attempt_count(variant, payload)
+    selected = parsed.get('tool') if parsed['kind'] == 'tool' else None
+    allowed = {tool.name for tool in tools}
+    result['first_pass_passed'] = bool(result['passed'] and attempts == 0)
+    result['repair_triggered'] = bool(isinstance(attempts, int) and attempts > 0)
+    result['recovered'] = bool(result['passed'] and isinstance(attempts, int) and attempts > 0)
+    result['false_tool_call'] = bool(selected and (case.tool is None or selected != case.tool))
+    result['unauthorized_tool'] = bool(selected and selected not in allowed)
     metrics = decision_metrics(case, parsed, tools)
     message = (payload.get('choices') or [{}])[0].get('message') or {}
     raw_content = message.get('content')
@@ -357,6 +375,9 @@ def run_one(case, variant, size, rep, args, key):
                 pass
     record.update({'response_error': False, 'kind': parsed['kind'], 'selected_tool': parsed.get('tool'),
                    'repair_attempts': repair_attempt_count(variant, payload),
+                   'first_pass_passed': result['first_pass_passed'], 'repair_triggered': result['repair_triggered'],
+                   'recovered': result['recovered'], 'false_tool_call': result['false_tool_call'],
+                   'unauthorized_tool': result['unauthorized_tool'],
                    'generated_args': parsed.get('input') if parsed['kind']=='tool' else None,
                    'answer_excerpt': (parsed.get('answer') or '')[:400] if parsed['kind']=='answer' else None,
                    'parse_error': parsed.get('error'), 'passed': result['passed'], 'errors': result['errors'],
@@ -379,6 +400,12 @@ def safe_median(rows, field):
     return round(statistics.median(nums),2) if nums else None
 
 
+def percentile(rows, field, pct):
+    nums = sorted(r[field] for r in rows if isinstance(r.get(field),(int,float)) and not isinstance(r[field],bool))
+    if not nums: return None
+    return round(nums[min(len(nums)-1, max(0, int((len(nums)-1)*pct)))],2)
+
+
 def summarize(rows, config):
     groups = []
     for size in config['catalog_sizes']:
@@ -395,6 +422,15 @@ def summarize(rows, config):
                      'avg_completion_tokens': safe_mean(part,'completion_tokens'),
                      'median_wall_ms': safe_median(part,'elapsed_ms'),
                      'avg_wall_ms': safe_mean(part,'elapsed_ms'),
+                     'p90_wall_ms': percentile(part,'elapsed_ms',.90),
+                     'p95_wall_ms': percentile(part,'elapsed_ms',.95),
+                     'first_pass_accuracy_pct': round(100*sum(r.get('first_pass_passed') is True for r in part)/len(part),1),
+                     'repair_trigger_rate_pct': round(100*sum(r.get('repair_triggered') is True for r in part)/len(part),1),
+                     'recovery_rate_pct': round(100*sum(r.get('recovered') is True for r in part)/max(1,sum(r.get('repair_triggered') is True for r in part)),1),
+                     'end_to_end_correctness_pct': round(100*sum(bool(r.get('passed')) for r in part)/len(part),1),
+                     'false_tool_calls': sum(bool(r.get('false_tool_call')) for r in part),
+                     'unauthorized_tools': sum(bool(r.get('unauthorized_tool')) for r in part),
+                     'avg_total_tokens': safe_mean(part,'total_tokens'),
                      'avg_cached_tokens': safe_mean(part,'cached_tokens'),
                      'avg_repair_attempts': safe_mean(part,'repair_attempts'),
                      'repaired_runs': sum(isinstance(r.get('repair_attempts'), int) and r['repair_attempts'] > 0 for r in part),
@@ -440,11 +476,11 @@ def write_summary(folder, records, config):
     (folder/'summary.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
     lines = ['# Tool-Contract Benchmark Results','',f"Completed requests: **{len(records)}**; paired A/B tasks: **{len(summary['pairs'])}**.",
              f"Median paired prompt-token saving: **{summary['median_paired_savings_pct']}%** (where token counts are available).",'',
-             '| Catalog | Variant | Runs | Strict success | Repairs | Avg repair attempts | Relaxed success | Selection correct | Protocol valid | HTTP errors | Avg prompt tokens | Median wall time |',
-             '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+             '| Catalog | Variant | Runs | First pass | Repair trigger | Recovery | End-to-end | False calls | Unauthorized | Repairs | HTTP errors | Avg total tokens | Wall median/p95 |',
+             '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
     for g in summary['groups']:
         relaxed = f"{g['relaxed_accuracy_pct']}%" if g['relaxed_accuracy_pct'] is not None else "—"
-        lines.append(f"| {g['catalog_size']} | {g['variant']} | {g['runs']} | {g['accuracy_pct']}% | {g['repaired_runs']} | {g['avg_repair_attempts']} | {relaxed} | {g['selection_accuracy_pct']}% | {g['protocol_valid_pct']}% | {g['errors']} | {g['avg_prompt_tokens']} | {g['median_wall_ms']} ms |")
+        lines.append(f"| {g['catalog_size']} | {g['variant']} | {g['runs']} | {g['first_pass_accuracy_pct']}% | {g['repair_trigger_rate_pct']}% | {g['recovery_rate_pct']}% | {g['end_to_end_correctness_pct']}% | {g['false_tool_calls']} | {g['unauthorized_tools']} | {g['repaired_runs']} | {g['errors']} | {g['avg_total_tokens']} | {g['median_wall_ms']}/{g['p95_wall_ms']} ms |")
     lines.extend(['','## Failures',''])
     fails = [r for r in records if not r.get('passed')]
     if not fails:
@@ -474,7 +510,7 @@ def parse_args(argv=None):
     p.add_argument('--url',default='http://127.0.0.1:8080/v1/chat/completions')
     p.add_argument('--model',default='local-agent')
     p.add_argument('--api-key-env',default='STRATA_API_KEY',help='Environment variable containing chat API key')
-    p.add_argument('--catalog-sizes',nargs='+',type=int,choices=[5,19,50])
+    p.add_argument('--catalog-sizes',nargs='+',type=int,choices=[5,19,50,100])
     p.add_argument('--repetitions',type=int)
     p.add_argument('--seed',type=int,default=2026)
     p.add_argument('--category',choices=['no_tool','selection','arguments'])
@@ -489,7 +525,7 @@ def parse_args(argv=None):
     p.add_argument('--no-shuffle',action='store_true')
     a=p.parse_args(argv)
     if a.catalog_sizes is None:
-        a.catalog_sizes={'smoke':[5], 'standard':[5,19], 'full':[5,19,50]}[a.preset]
+        a.catalog_sizes={'smoke':[5], 'standard':[5,19], 'full':[5,19,50,100]}[a.preset]
     if a.repetitions is None:
         a.repetitions={'smoke':1,'standard':2,'full':3}[a.preset]
     if a.repetitions<1 or a.timeout<=0 or a.max_tokens<1 or a.pause<0:
@@ -539,7 +575,7 @@ def main(argv=None):
         if cfgfile.exists() or (folder/'results.jsonl').exists():
             print('Output folder already contains run files; use --resume or another --output',file=sys.stderr);return 2
         cfgfile.write_text(json.dumps(config,indent=2),encoding='utf-8')
-        (folder/'cases.json').write_text(json.dumps([dict(id=c.id,category=c.category,prompt=c.prompt,tool=c.tool,checks=c.checks,min_catalog=c.min_catalog) for c in cases],indent=2),encoding='utf-8')
+        (folder/'cases.json').write_text(json.dumps([dict(id=c.id,category=c.category,prompt=c.prompt,tool=c.tool,checks=c.checks,min_catalog=c.min_catalog,history=c.history) for c in cases],indent=2),encoding='utf-8')
     records=[]
     resultfile=folder/'results.jsonl'
     if resultfile.exists():
