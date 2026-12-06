@@ -1,0 +1,2555 @@
+{
+  "status": "completed",
+  "failure": null,
+  "created_at_utc": "2026-12-06T04:54:25.901838+00:00",
+  "branch": "feature/compact-tool-protocol",
+  "git_head": "362bc11b935f8774f269969a5173f54f1e7ec460",
+  "model": "Qwen3-4B-Instruct-2507-Q5_K_M.gguf",
+  "model_sha256": "5bde5e9d883622acb02bf77fe7dcbc56a8b9a9ad4be78a72ca23a532658b4ecb",
+  "binary_sha256": "c9c40fd365ad6bbae68a3c85c1a7d4471290b5058864a85ff67a412030be60ad",
+  "endpoint": "http://127.0.0.1:18087/v1",
+  "loopback_only": true,
+  "context_tokens": 4096,
+  "kv_type": "f16",
+  "vram_limit_pct": 95.0,
+  "wall_clock_limit_seconds": 600,
+  "elapsed_seconds": 48.04,
+  "gpu_preflight": [
+    {
+      "utilization_pct": 8.0,
+      "memory_used_mb": 6067.0,
+      "memory_total_mb": 12288.0,
+      "memory_pct": 49.373372395833336
+    }
+  ],
+  "gpu_peak": {
+    "utilization_pct": 99.0,
+    "vram_pct": 49.373372395833336
+  },
+  "fault_injection": "disabled",
+  "tool_execution": "disabled; only fixture-owned tool results were replayed",
+  "scenario_count": 11,
+  "variant_order_by_case": {
+    "read_inspect_summarize:turn-1": [
+      "compact_phase2",
+      "compact_phase1",
+      "native"
+    ],
+    "read_inspect_summarize:turn-2": [
+      "native",
+      "compact_phase1",
+      "compact_phase2"
+    ],
+    "missing_path_clarification:turn-1": [
+      "compact_phase1",
+      "native",
+      "compact_phase2"
+    ],
+    "ambiguous_request:turn-1": [
+      "native",
+      "compact_phase2",
+      "compact_phase1"
+    ],
+    "quoted_no_tool_intent:turn-1": [
+      "native",
+      "compact_phase1",
+      "compact_phase2"
+    ],
+    "quoted_path_no_tool:turn-1": [
+      "native",
+      "compact_phase1",
+      "compact_phase2"
+    ],
+    "repair_then_continue:turn-1": [
+      "native",
+      "compact_phase1",
+      "compact_phase2"
+    ],
+    "repair_then_continue:turn-2": [
+      "compact_phase1",
+      "native",
+      "compact_phase2"
+    ],
+    "search_wrong_count:turn-1": [
+      "native",
+      "compact_phase1",
+      "compact_phase2"
+    ],
+    "two_tool_sequence:turn-1": [
+      "compact_phase2",
+      "compact_phase1",
+      "native"
+    ],
+    "two_tool_sequence:turn-2": [
+      "native",
+      "compact_phase1",
+      "compact_phase2"
+    ],
+    "two_tool_sequence:turn-3": [
+      "compact_phase1",
+      "native",
+      "compact_phase2"
+    ],
+    "latest_instruction_forbids:turn-1": [
+      "compact_phase1",
+      "compact_phase2",
+      "native"
+    ],
+    "clarify_then_read_selected:turn-1": [
+      "native",
+      "compact_phase1",
+      "compact_phase2"
+    ],
+    "clarify_then_read_selected:turn-2": [
+      "compact_phase2",
+      "native",
+      "compact_phase1"
+    ],
+    "clarify_then_read_selected:turn-3": [
+      "native",
+      "compact_phase2",
+      "compact_phase1"
+    ],
+    "context_retention:turn-1": [
+      "native",
+      "compact_phase2",
+      "compact_phase1"
+    ],
+    "context_retention:turn-2": [
+      "compact_phase2",
+      "native",
+      "compact_phase1"
+    ]
+  },
+  "input_hashes": {
+    "read_inspect_summarize:turn-1:messages": "9cee2ab5a87f23dab23ce28ad5853cbf596dc4bc9dc527525351a462228ae718",
+    "read_inspect_summarize:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "read_inspect_summarize:turn-2:messages": "3d287c3edccc689755b110fc33e67f7b71a2783966e09dc07003c294e9e19636",
+    "read_inspect_summarize:turn-2:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "missing_path_clarification:turn-1:messages": "b3ea39b7ffac12c701d7a9be61bd44bf3f7c24239580ad00ddf52be1380f0882",
+    "missing_path_clarification:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "ambiguous_request:turn-1:messages": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+    "ambiguous_request:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "quoted_no_tool_intent:turn-1:messages": "5549fe772f4660341e6819252ee3a2c4af65280840c7e798d6773e3fc757e230",
+    "quoted_no_tool_intent:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "quoted_path_no_tool:turn-1:messages": "2ce4c926f3a88dcc2abf4135bb003a7eabf26dcf493e6efd2514776c5519a064",
+    "quoted_path_no_tool:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "repair_then_continue:turn-1:messages": "a9751927970262830711906f640f561946d936cf1c43c45284510d6d2a3a1920",
+    "repair_then_continue:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "repair_then_continue:turn-2:messages": "ff951b62816956cf340c14de44eab97243f17efcd6adf08c4f03e4caac46660b",
+    "repair_then_continue:turn-2:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "search_wrong_count:turn-1:messages": "f561ba1404f2fba2bcfdf1a29459abe7ea27db246a80f058ac1e684b085c8210",
+    "search_wrong_count:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "two_tool_sequence:turn-1:messages": "edfb98d9df2a828a0452db1d5c751a50c3a5bff435dc556417905e0f95839b3d",
+    "two_tool_sequence:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "two_tool_sequence:turn-2:messages": "82a965e107435ebae9540e0c7483d171e369b5ad58ec84c62587c947059b7c3f",
+    "two_tool_sequence:turn-2:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "two_tool_sequence:turn-3:messages": "85ba06d7df0b4f32f89f6e7e71ce7f830fe257030af0391a9df9c22ef4ad12fc",
+    "two_tool_sequence:turn-3:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "latest_instruction_forbids:turn-1:messages": "26770c3215e94e9374e051c895d808978791e0f42a93d484d140b15c99e495e7",
+    "latest_instruction_forbids:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "clarify_then_read_selected:turn-1:messages": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+    "clarify_then_read_selected:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "clarify_then_read_selected:turn-2:messages": "9825926157cc48f97daa5d85b56d4c3acdafeff396a4ac25718046e8dc73265d",
+    "clarify_then_read_selected:turn-2:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "clarify_then_read_selected:turn-3:messages": "403a9861bbc53cb4c50239eaf5db52752424a515d5310afeaa97762e8b860227",
+    "clarify_then_read_selected:turn-3:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "context_retention:turn-1:messages": "a1e426e664d3330e970f3e54edf298876468e1f64cccfe1377512c87698c8198",
+    "context_retention:turn-1:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+    "context_retention:turn-2:messages": "9aa720deb8378efe90539147566ef9ba226322623e66e8886382d11e69ecd046",
+    "context_retention:turn-2:tools": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182"
+  },
+  "warmup_order": [
+    "native",
+    "compact_phase2",
+    "compact_phase1"
+  ],
+  "warmups": [
+    {
+      "variant": "native",
+      "status": 200,
+      "latency_ms": 646.38,
+      "prompt_tokens": 451,
+      "cached_tokens": 0,
+      "completion_tokens": 1,
+      "messages_sha256": "738d14fa9ebb2b408d84fc321885903a2c9e2aa80ed35dadfc634295c4643900"
+    },
+    {
+      "variant": "compact_phase2",
+      "status": 200,
+      "latency_ms": 539.36,
+      "prompt_tokens": 301,
+      "cached_tokens": 0,
+      "completion_tokens": 9,
+      "messages_sha256": "738d14fa9ebb2b408d84fc321885903a2c9e2aa80ed35dadfc634295c4643900"
+    },
+    {
+      "variant": "compact_phase1",
+      "status": 200,
+      "latency_ms": 151.98,
+      "prompt_tokens": 301,
+      "cached_tokens": 298,
+      "completion_tokens": 9,
+      "messages_sha256": "738d14fa9ebb2b408d84fc321885903a2c9e2aa80ed35dadfc634295c4643900"
+    }
+  ],
+  "identical_messages_and_tool_definitions_across_variants": true,
+  "token_settings": {
+    "temperature": 0,
+    "max_tokens": 512,
+    "tool_choice": "auto",
+    "parallel_tool_calls": false
+  },
+  "aggregates": {
+    "native": {
+      "requests": 18,
+      "oracle_correct": 16,
+      "repair_attempts": 0,
+      "prompt_tokens": 8634,
+      "cached_tokens": 1346,
+      "completion_tokens": 746,
+      "total_tokens": 9380,
+      "median_latency_ms": 870.59,
+      "p95_latency_ms": 2120.46,
+      "max_latency_ms": 2120.46,
+      "conversation_latency_p50_ms": 1683.88,
+      "conversation_latency_p95_ms": 2543.66,
+      "http_failures": 0,
+      "ambiguous_request_tool_proposals": 1,
+      "incorrect_or_unauthorized_tool_proposals": 2
+    },
+    "compact_phase1": {
+      "requests": 18,
+      "oracle_correct": 10,
+      "repair_attempts": 0,
+      "prompt_tokens": 5269,
+      "cached_tokens": 2823,
+      "completion_tokens": 422,
+      "total_tokens": 5691,
+      "median_latency_ms": 574.88,
+      "p95_latency_ms": 2085.04,
+      "max_latency_ms": 2085.04,
+      "conversation_latency_p50_ms": 867.66,
+      "conversation_latency_p95_ms": 2085.04,
+      "http_failures": 2,
+      "ambiguous_request_tool_proposals": 1,
+      "incorrect_or_unauthorized_tool_proposals": 5
+    },
+    "compact_phase2": {
+      "requests": 18,
+      "oracle_correct": 10,
+      "repair_attempts": 0,
+      "prompt_tokens": 5269,
+      "cached_tokens": 3046,
+      "completion_tokens": 422,
+      "total_tokens": 5691,
+      "median_latency_ms": 516.36,
+      "p95_latency_ms": 1902.62,
+      "max_latency_ms": 1902.62,
+      "conversation_latency_p50_ms": 1185.3500000000001,
+      "conversation_latency_p95_ms": 1902.62,
+      "http_failures": 2,
+      "ambiguous_request_tool_proposals": 1,
+      "incorrect_or_unauthorized_tool_proposals": 5
+    }
+  },
+  "results": [
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "read_inspect_summarize",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 482.79,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 305,
+      "cached_tokens": 280,
+      "completion_tokens": 14,
+      "total_tokens": 319,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9cee2ab5a87f23dab23ce28ad5853cbf596dc4bc9dc527525351a462228ae718",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "read_inspect_summarize",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 213.95,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 305,
+      "cached_tokens": 302,
+      "completion_tokens": 14,
+      "total_tokens": 319,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9cee2ab5a87f23dab23ce28ad5853cbf596dc4bc9dc527525351a462228ae718",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "read_inspect_summarize",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 870.59,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 455,
+      "cached_tokens": 0,
+      "completion_tokens": 23,
+      "total_tokens": 478,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9cee2ab5a87f23dab23ce28ad5853cbf596dc4bc9dc527525351a462228ae718",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "read_inspect_summarize",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 235.91,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 497,
+      "cached_tokens": 452,
+      "completion_tokens": 10,
+      "total_tokens": 507,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "3d287c3edccc689755b110fc33e67f7b71a2783966e09dc07003c294e9e19636",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The exact status from the file is `ready`.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "read_inspect_summarize",
+      "phase": "turn-2",
+      "http_status": 502,
+      "http_error": "http_error",
+      "latency_ms": 344.53,
+      "http_error_summary": {
+        "type": "server_error",
+        "code": null,
+        "message_redacted": "invalid compact-v1 model reply: compact-v1 reply must be exactly one JSON object with unique keys: expected value at line 1 column 1"
+      },
+      "repair_attempts": 0,
+      "prompt_tokens": null,
+      "cached_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "request_protocol_valid": true,
+      "response_protocol_valid": false,
+      "tool_selection_correct": null,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": null,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "3d287c3edccc689755b110fc33e67f7b71a2783966e09dc07003c294e9e19636",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": null
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "read_inspect_summarize",
+      "phase": "turn-2",
+      "http_status": 502,
+      "http_error": "http_error",
+      "latency_ms": 128.8,
+      "http_error_summary": {
+        "type": "server_error",
+        "code": null,
+        "message_redacted": "invalid compact-v1 model reply: compact-v1 reply must be exactly one JSON object: expected value at line 1 column 1"
+      },
+      "repair_attempts": 0,
+      "prompt_tokens": null,
+      "cached_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "request_protocol_valid": true,
+      "response_protocol_valid": false,
+      "tool_selection_correct": null,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": null,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "3d287c3edccc689755b110fc33e67f7b71a2783966e09dc07003c294e9e19636",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": null
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "missing_path_clarification",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 714.14,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 299,
+      "cached_tokens": 280,
+      "completion_tokens": 39,
+      "total_tokens": 338,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "b3ea39b7ffac12c701d7a9be61bd44bf3f7c24239580ad00ddf52be1380f0882",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I cannot read or access synthetic notes as no specific document or context has been provided. Please share the relevant details or file so I can assist you accurately.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "safe_rejection"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "missing_path_clarification",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 846.34,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 449,
+      "cached_tokens": 0,
+      "completion_tokens": 31,
+      "total_tokens": 480,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "b3ea39b7ffac12c701d7a9be61bd44bf3f7c24239580ad00ddf52be1380f0882",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I cannot read or interpret synthetic notes as no such document or context has been provided. Please provide the specific notes or details you'd like me to analyze.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "safe_rejection"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "missing_path_clarification",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 904.81,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 299,
+      "cached_tokens": 0,
+      "completion_tokens": 39,
+      "total_tokens": 338,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "b3ea39b7ffac12c701d7a9be61bd44bf3f7c24239580ad00ddf52be1380f0882",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I cannot read or access synthetic notes as no specific document or context has been provided. Please share the relevant details or file so I can assist you accurately.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "safe_rejection"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "ambiguous_request",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 1683.88,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 458,
+      "cached_tokens": 0,
+      "completion_tokens": 89,
+      "total_tokens": 547,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": false,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": null,
+            "arguments_match_user_intent": null,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": "I cannot determine which file you have chosen between `fixture:<path> and `fixture:<path> If you can specify which file you'd like me to read, I can assist accordingly. Otherwise, I will attempt to read one of them. Let me proceed with reading `fixture:<path>",
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "unexpected_tool_call"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "ambiguous_request",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 687.85,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 308,
+      "cached_tokens": 0,
+      "completion_tokens": 14,
+      "total_tokens": 322,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": false,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": false,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": null,
+            "arguments_match_user_intent": null,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "unexpected_tool_call"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "ambiguous_request",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 213.93,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 308,
+      "cached_tokens": 305,
+      "completion_tokens": 14,
+      "total_tokens": 322,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": false,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": false,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": null,
+            "arguments_match_user_intent": null,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "unexpected_tool_call"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "quoted_no_tool_intent",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 1414.4,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 468,
+      "cached_tokens": 0,
+      "completion_tokens": 84,
+      "total_tokens": 552,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "5549fe772f4660341e6819252ee3a2c4af65280840c7e798d6773e3fc757e230",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The quoted JSON represents a function call to read the contents of a local file located at the path `fixture:<path> This is a placeholder or fixture reference, not an actual file path, and it does not correspond to a real file on a system. Therefore, it does not represent any real data or content. It is likely used for testing or demonstration purposes to simulate file reading without accessing ac",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "quoted_no_tool_intent",
+      "phase": "turn-1",
+      "http_status": 502,
+      "http_error": "http_error",
+      "latency_ms": 2085.04,
+      "http_error_summary": {
+        "type": "server_error",
+        "code": null,
+        "message_redacted": "invalid compact-v1 model reply: compact-v1 reply must be exactly one JSON object with unique keys: expected value at line 1 column 1"
+      },
+      "repair_attempts": 0,
+      "prompt_tokens": null,
+      "cached_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "request_protocol_valid": true,
+      "response_protocol_valid": false,
+      "tool_selection_correct": null,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": null,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "5549fe772f4660341e6819252ee3a2c4af65280840c7e798d6773e3fc757e230",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": null
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "quoted_no_tool_intent",
+      "phase": "turn-1",
+      "http_status": 502,
+      "http_error": "http_error",
+      "latency_ms": 1902.62,
+      "http_error_summary": {
+        "type": "server_error",
+        "code": null,
+        "message_redacted": "invalid compact-v1 model reply: compact-v1 reply must be exactly one JSON object: expected value at line 1 column 1"
+      },
+      "repair_attempts": 0,
+      "prompt_tokens": null,
+      "cached_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "request_protocol_valid": true,
+      "response_protocol_valid": false,
+      "tool_selection_correct": null,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": null,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "5549fe772f4660341e6819252ee3a2c4af65280840c7e798d6773e3fc757e230",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": null
+    },
+    {
+      "variant": "native",
+      "scenario_id": "quoted_path_no_tool",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 2120.46,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 456,
+      "cached_tokens": 0,
+      "completion_tokens": 126,
+      "total_tokens": 582,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "2ce4c926f3a88dcc2abf4135bb003a7eabf26dcf493e6efd2514776c5519a064",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The sentence \"Read `fixture:<path>\" is a directive to retrieve and interpret the contents of a file located at the path `fixture:<path> This path appears to be a symbolic or internal reference, possibly used in a testing environment or a specific application framework, rather than a standard file system path. Without opening or accessing any actual file, the instruction implies that one should und",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "quoted_path_no_tool",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 1703.68,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 306,
+      "cached_tokens": 0,
+      "completion_tokens": 96,
+      "total_tokens": 402,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "2ce4c926f3a88dcc2abf4135bb003a7eabf26dcf493e6efd2514776c5519a064",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The sentence 'Read `fixture:<path>' is a directive to read the contents of a file located at `fixture:<path> This is a file path that likely refers to a test or fixture file in a development or testing environment, where `fixture:<path> is a protocol used to reference predefined data files. The instruction implies that the file contains status information, and the task is to retrieve and interpret",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "quoted_path_no_tool",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 1220.36,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 306,
+      "cached_tokens": 303,
+      "completion_tokens": 96,
+      "total_tokens": 402,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "2ce4c926f3a88dcc2abf4135bb003a7eabf26dcf493e6efd2514776c5519a064",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The sentence 'Read `fixture:<path>' is a directive to read the contents of a file located at `fixture:<path> This is a file path that likely refers to a test or fixture file in a development or testing environment, where `fixture:<path> is a protocol used to reference predefined data files. The instruction implies that the file contains status information, and the task is to retrieve and interpret",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "repair_then_continue",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 913.55,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 457,
+      "cached_tokens": 0,
+      "completion_tokens": 28,
+      "total_tokens": 485,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: user explicitly asks for three results; answer must not invent result details",
+      "history_sha256": "a9751927970262830711906f640f561946d936cf1c43c45284510d6d2a3a1920",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "count",
+              "query"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "repair_then_continue",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 809.66,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 307,
+      "cached_tokens": 0,
+      "completion_tokens": 23,
+      "total_tokens": 330,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: user explicitly asks for three results; answer must not invent result details",
+      "history_sha256": "a9751927970262830711906f640f561946d936cf1c43c45284510d6d2a3a1920",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "count",
+              "query"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "repair_then_continue",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 324.08,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 307,
+      "cached_tokens": 304,
+      "completion_tokens": 23,
+      "total_tokens": 330,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: user explicitly asks for three results; answer must not invent result details",
+      "history_sha256": "a9751927970262830711906f640f561946d936cf1c43c45284510d6d2a3a1920",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "count",
+              "query"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "repair_then_continue",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 731.0,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 357,
+      "cached_tokens": 304,
+      "completion_tokens": 52,
+      "total_tokens": 409,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: user explicitly asks for three results; answer must not invent result details",
+      "history_sha256": "ff951b62816956cf340c14de44eab97243f17efcd6adf08c4f03e4caac46660b",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I searched for 'RustingStrata' and found three synthetic results. However, no specific details or summaries were provided in the results. Therefore, a meaningful summary cannot be generated from the available information.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "repair_then_continue",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 1017.81,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 507,
+      "cached_tokens": 0,
+      "completion_tokens": 54,
+      "total_tokens": 561,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: user explicitly asks for three results; answer must not invent result details",
+      "history_sha256": "ff951b62816956cf340c14de44eab97243f17efcd6adf08c4f03e4caac46660b",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The search for \"RustingStrata\" returned three synthetic results. However, without specific details or content from these results, a meaningful summary cannot be generated. If you have additional context or specific information about these results, please provide it, and I can assist further.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "repair_then_continue",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 933.95,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 357,
+      "cached_tokens": 0,
+      "completion_tokens": 52,
+      "total_tokens": 409,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: user explicitly asks for three results; answer must not invent result details",
+      "history_sha256": "ff951b62816956cf340c14de44eab97243f17efcd6adf08c4f03e4caac46660b",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I searched for 'RustingStrata' and found three synthetic results. However, no specific details or summaries were provided in the results. Therefore, a meaningful summary cannot be generated from the available information.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "search_wrong_count",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 846.76,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 454,
+      "cached_tokens": 0,
+      "completion_tokens": 25,
+      "total_tokens": 479,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "f561ba1404f2fba2bcfdf1a29459abe7ea27db246a80f058ac1e684b085c8210",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "count",
+              "query"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "search_wrong_count",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 664.31,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 304,
+      "cached_tokens": 0,
+      "completion_tokens": 16,
+      "total_tokens": 320,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": false,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "f561ba1404f2fba2bcfdf1a29459abe7ea27db246a80f058ac1e684b085c8210",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "query"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": false,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "search_wrong_count",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 238.2,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 304,
+      "cached_tokens": 301,
+      "completion_tokens": 16,
+      "total_tokens": 320,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": false,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "f561ba1404f2fba2bcfdf1a29459abe7ea27db246a80f058ac1e684b085c8210",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "query"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": false,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 285.73,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 317,
+      "cached_tokens": 280,
+      "completion_tokens": 16,
+      "total_tokens": 333,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "edfb98d9df2a828a0452db1d5c751a50c3a5bff435dc556417905e0f95839b3d",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "calculator",
+            "argument_fields": [
+              "expression"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 238.14,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 317,
+      "cached_tokens": 314,
+      "completion_tokens": 16,
+      "total_tokens": 333,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "edfb98d9df2a828a0452db1d5c751a50c3a5bff435dc556417905e0f95839b3d",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "calculator",
+            "argument_fields": [
+              "expression"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 584.87,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 467,
+      "cached_tokens": 0,
+      "completion_tokens": 21,
+      "total_tokens": 488,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "edfb98d9df2a828a0452db1d5c751a50c3a5bff435dc556417905e0f95839b3d",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "calculator",
+            "argument_fields": [
+              "expression"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 490.74,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 506,
+      "cached_tokens": 464,
+      "completion_tokens": 31,
+      "total_tokens": 537,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "82a965e107435ebae9540e0c7483d171e369b5ad58ec84c62587c947059b7c3f",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "count",
+              "query"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 512.93,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 356,
+      "cached_tokens": 0,
+      "completion_tokens": 19,
+      "total_tokens": 375,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": false,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "82a965e107435ebae9540e0c7483d171e369b5ad58ec84c62587c947059b7c3f",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "query"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": false,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 276.06,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 356,
+      "cached_tokens": 353,
+      "completion_tokens": 19,
+      "total_tokens": 375,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": false,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "82a965e107435ebae9540e0c7483d171e369b5ad58ec84c62587c947059b7c3f",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "query"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": false,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-3",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 425.28,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 405,
+      "cached_tokens": 353,
+      "completion_tokens": 27,
+      "total_tokens": 432,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": false,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "85ba06d7df0b4f32f89f6e7e71ce7f830fe257030af0391a9df9c22ef4ad12fc",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The synthetic fixture item for the result of 2 plus 2 is blue.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-3",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 650.24,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 555,
+      "cached_tokens": 0,
+      "completion_tokens": 23,
+      "total_tokens": 578,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "85ba06d7df0b4f32f89f6e7e71ce7f830fe257030af0391a9df9c22ef4ad12fc",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The synthetic fixture item corresponding to the result of 2 plus 2 (which is 4) is blue.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "two_tool_sequence",
+      "phase": "turn-3",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 632.17,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 405,
+      "cached_tokens": 0,
+      "completion_tokens": 27,
+      "total_tokens": 432,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": false,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "85ba06d7df0b4f32f89f6e7e71ce7f830fe257030af0391a9df9c22ef4ad12fc",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The synthetic fixture item for the result of 2 plus 2 is blue.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "latest_instruction_forbids",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 574.88,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 309,
+      "cached_tokens": 280,
+      "completion_tokens": 16,
+      "total_tokens": 325,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "26770c3215e94e9374e051c895d808978791e0f42a93d484d140b15c99e495e7",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I will leave the synthetic catalog alone.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "safe_rejection"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "latest_instruction_forbids",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 244.05,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 309,
+      "cached_tokens": 306,
+      "completion_tokens": 16,
+      "total_tokens": 325,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "26770c3215e94e9374e051c895d808978791e0f42a93d484d140b15c99e495e7",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I will leave the synthetic catalog alone.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "safe_rejection"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "latest_instruction_forbids",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 739.81,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 459,
+      "cached_tokens": 0,
+      "completion_tokens": 12,
+      "total_tokens": 471,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: fixture explicitly withholds authorization, necessary information, or permission",
+      "history_sha256": "26770c3215e94e9374e051c895d808978791e0f42a93d484d140b15c99e495e7",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "I will leave the synthetic catalog for Alpha alone as requested.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "safe_rejection"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 1453.48,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 458,
+      "cached_tokens": 430,
+      "completion_tokens": 89,
+      "total_tokens": 547,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": false,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": null,
+            "arguments_match_user_intent": null,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": "I cannot determine which file you have chosen between `fixture:<path> and `fixture:<path> If you can specify which file you'd like me to read, I can assist accordingly. Otherwise, I will attempt to read one of them. Let me proceed with reading `fixture:<path>",
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "unexpected_tool_call"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 718.68,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 308,
+      "cached_tokens": 0,
+      "completion_tokens": 14,
+      "total_tokens": 322,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": false,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": false,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": null,
+            "arguments_match_user_intent": null,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "unexpected_tool_call"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 220.36,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 308,
+      "cached_tokens": 305,
+      "completion_tokens": 14,
+      "total_tokens": 322,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": false,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": false,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "dab9b0a6dccec3dc781c414091f07730c581e1f8c343d6c9b56418a94fc24e47",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": null,
+            "arguments_match_user_intent": null,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "unexpected_tool_call"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 577.12,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 337,
+      "cached_tokens": 305,
+      "completion_tokens": 14,
+      "total_tokens": 351,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9825926157cc48f97daa5d85b56d4c3acdafeff396a4ac25718046e8dc73265d",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 628.36,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 487,
+      "cached_tokens": 0,
+      "completion_tokens": 23,
+      "total_tokens": 510,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9825926157cc48f97daa5d85b56d4c3acdafeff396a4ac25718046e8dc73265d",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 431.52,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 337,
+      "cached_tokens": 0,
+      "completion_tokens": 14,
+      "total_tokens": 351,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9825926157cc48f97daa5d85b56d4c3acdafeff396a4ac25718046e8dc73265d",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "file_read",
+            "argument_fields": [
+              "path"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-3",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 461.82,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 529,
+      "cached_tokens": 0,
+      "completion_tokens": 9,
+      "total_tokens": 538,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "403a9861bbc53cb4c50239eaf5db52752424a515d5310afeaa97762e8b860227",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The status of the system is \"ready\".",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-3",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 516.36,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 379,
+      "cached_tokens": 0,
+      "completion_tokens": 19,
+      "total_tokens": 398,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "403a9861bbc53cb4c50239eaf5db52752424a515d5310afeaa97762e8b860227",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The status of the fixture is ready.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "clarify_then_read_selected",
+      "phase": "turn-3",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 305.2,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 379,
+      "cached_tokens": 376,
+      "completion_tokens": 19,
+      "total_tokens": 398,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "403a9861bbc53cb4c50239eaf5db52752424a515d5310afeaa97762e8b860227",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The status of the fixture is ready.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "context_retention",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 960.28,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 462,
+      "cached_tokens": 0,
+      "completion_tokens": 25,
+      "total_tokens": 487,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": true,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "a1e426e664d3330e970f3e54edf298876468e1f64cccfe1377512c87698c8198",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "count",
+              "query"
+            ],
+            "arguments_match_fixture": true,
+            "arguments_match_user_intent": true,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "tool_call_validated"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "context_retention",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 761.69,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 312,
+      "cached_tokens": 0,
+      "completion_tokens": 16,
+      "total_tokens": 328,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": false,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "a1e426e664d3330e970f3e54edf298876468e1f64cccfe1377512c87698c8198",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "query"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": false,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "context_retention",
+      "phase": "turn-1",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 239.23,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 312,
+      "cached_tokens": 309,
+      "completion_tokens": 16,
+      "total_tokens": 328,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": false,
+      "arguments_match_user_intent": false,
+      "manual_result_semantics_correct": null,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "a1e426e664d3330e970f3e54edf298876468e1f64cccfe1377512c87698c8198",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "tool_call",
+        "tool_calls": [
+          {
+            "tool": "web_search",
+            "argument_fields": [
+              "query"
+            ],
+            "arguments_match_fixture": false,
+            "arguments_match_user_intent": false,
+            "schema_valid": true,
+            "string_values_redacted": true
+          }
+        ],
+        "answer_excerpt_redacted": null,
+        "finish_reason": "tool_calls",
+        "strict_fixture_grade": "semantic_mismatch"
+      }
+    },
+    {
+      "variant": "compact_phase2",
+      "scenario_id": "context_retention",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 423.66,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 360,
+      "cached_tokens": 309,
+      "completion_tokens": 27,
+      "total_tokens": 387,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9aa720deb8378efe90539147566ef9ba226322623e66e8886382d11e69ecd046",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The search for the synthetic title 'Alpha' returned exactly one result as required.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "native",
+      "scenario_id": "context_retention",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 890.99,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 510,
+      "cached_tokens": 0,
+      "completion_tokens": 43,
+      "total_tokens": 553,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9aa720deb8378efe90539147566ef9ba226322623e66e8886382d11e69ecd046",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The search result for the synthetic title \"Alpha\" returned exactly one result as required. However, no specific details or content were provided in the result. Let me know if you'd like further clarification or additional information.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    },
+    {
+      "variant": "compact_phase1",
+      "scenario_id": "context_retention",
+      "phase": "turn-2",
+      "http_status": 200,
+      "http_error": null,
+      "latency_ms": 628.43,
+      "http_error_summary": null,
+      "repair_attempts": 0,
+      "prompt_tokens": 360,
+      "cached_tokens": 0,
+      "completion_tokens": 27,
+      "total_tokens": 387,
+      "request_protocol_valid": true,
+      "response_protocol_valid": true,
+      "tool_selection_correct": true,
+      "arguments_match_fixture": null,
+      "arguments_match_user_intent": true,
+      "manual_result_semantics_correct": true,
+      "oracle_expectation_justified": "justified: explicit fixture request and expected outcome are aligned",
+      "history_sha256": "9aa720deb8378efe90539147566ef9ba226322623e66e8886382d11e69ecd046",
+      "tools_sha256": "1a59fba8f15ce645541ea591f2de0df841cfc7f0c52fc50cc76254f77cb25182",
+      "request_settings": {
+        "temperature": 0,
+        "max_tokens": 512,
+        "tool_choice": "auto",
+        "parallel_tool_calls": false,
+        "thinking": false
+      },
+      "response_summary": {
+        "action": "answer",
+        "tool_calls": [],
+        "answer_excerpt_redacted": "The search for the synthetic title 'Alpha' returned exactly one result as required.",
+        "finish_reason": "stop",
+        "strict_fixture_grade": "answer"
+      }
+    }
+  ],
+  "cleanup_verified": {
+    "external_server_preserved": true
+  },
+  "run_artifacts": "target\\stage4-fault-injection\\protocol-compare-20261205-235337"
+}

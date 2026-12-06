@@ -1,0 +1,136 @@
+{
+  "best": {
+    "knobs": {
+      "chunk": 4096.0,
+      "mtp": 0.0,
+      "short": 32.0
+    },
+    "measurements": [
+      {
+        "prefill_tok_s": 926.9,
+        "decode_tok_s": 47.6,
+        "drafts_offered": 0,
+        "drafts_accepted": 0
+      },
+      {
+        "prefill_tok_s": 1193.5,
+        "decode_tok_s": 46.5,
+        "drafts_offered": 0,
+        "drafts_accepted": 0
+      }
+    ],
+    "score": 1.02,
+    "elapsed_ms": 0,
+    "workloads": 2
+  },
+  "baseline": [
+    {
+      "prefill_tok_s": 926.9,
+      "decode_tok_s": 47.6,
+      "drafts_offered": 0,
+      "drafts_accepted": 0
+    },
+    {
+      "prefill_tok_s": 1193.5,
+      "decode_tok_s": 46.5,
+      "drafts_offered": 0,
+      "drafts_accepted": 0
+    }
+  ],
+  "trials": [
+    {
+      "knobs": {
+        "chunk": 4096.0,
+        "mtp": 0.0,
+        "short": 32.0
+      },
+      "measurements": [
+        {
+          "prefill_tok_s": 926.9,
+          "decode_tok_s": 47.6,
+          "drafts_offered": 0,
+          "drafts_accepted": 0
+        },
+        {
+          "prefill_tok_s": 1193.5,
+          "decode_tok_s": 46.5,
+          "drafts_offered": 0,
+          "drafts_accepted": 0
+        }
+      ],
+      "score": 1.02,
+      "elapsed_ms": 0,
+      "workloads": 2
+    },
+    {
+      "knobs": {
+        "chunk": 4096.0,
+        "mtp": 0.0,
+        "short": 32.0
+      },
+      "measurements": [
+        {
+          "prefill_tok_s": 942.9,
+          "decode_tok_s": 46.5,
+          "drafts_offered": 0,
+          "drafts_accepted": 0
+        }
+      ],
+      "score": 0.9968719520412219,
+      "elapsed_ms": 3321,
+      "workloads": 1
+    },
+    {
+      "knobs": {
+        "chunk": 4096.0,
+        "mtp": 0.0,
+        "short": 129.0
+      },
+      "measurements": [
+        {
+          "prefill_tok_s": 47.4,
+          "decode_tok_s": 48.6,
+          "drafts_offered": 0,
+          "drafts_accepted": 0
+        },
+        {
+          "prefill_tok_s": 1205.4,
+          "decode_tok_s": 45.7,
+          "drafts_offered": 0,
+          "drafts_accepted": 0
+        }
+      ],
+      "score": 0.47712996996650336,
+      "elapsed_ms": 6976,
+      "workloads": 2
+    },
+    {
+      "knobs": {
+        "chunk": 4096.0,
+        "mtp": 0.0,
+        "short": 513.0
+      },
+      "measurements": [
+        {
+          "prefill_tok_s": 47.5,
+          "decode_tok_s": 48.3,
+          "drafts_offered": 0,
+          "drafts_accepted": 0
+        },
+        {
+          "prefill_tok_s": 47.4,
+          "decode_tok_s": 46.5,
+          "drafts_offered": 0,
+          "drafts_accepted": 0
+        }
+      ],
+      "score": 0.2131764403173939,
+      "elapsed_ms": 17258,
+      "workloads": 2
+    }
+  ],
+  "samples_used": 3,
+  "stop_reason": "converged",
+  "elapsed_ms": 27555,
+  "seed": 1
+}
